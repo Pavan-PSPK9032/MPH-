@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import Icon from '../components/Icon';
+import { Spinner } from '../components/ui';
+import { useAuth } from '../store/auth';
+import { useToast } from '../store/toast';
+import { api } from '../lib/api';
+
+export default function AdminAuth() {
+  const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ email: '', password: '', newPassword: '', token: new URLSearchParams(window.location.search).get('token') || '' });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const login = useAuth((s) => s.login);
+  const push = useToast((s) => s.push);
+  const navigate = useNavigate();
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setMessage('');
+    try {
+      if (mode === 'login') {
+        const ok = await login(form.email, form.password);
+        if (ok) { push('Welcome back!'); navigate('/admin'); }
+        else setMessage(useAuth.getState().error);
+      } else if (mode === 'forgot') {
+        const res = await api.post('/auth/forgot', { email: form.email });
+        setMessage(res.devToken ? `Reset token (dev): ${res.devToken}` : res.message);
+      } else {
+        const res = await api.post('/auth/reset', { token: form.token, password: form.newPassword });
+        setMessage(res.message);
+        setTimeout(() => setMode('login'), 1500);
+      }
+    } catch (err) { setMessage(err.message); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div className="grid min-h-screen bg-[#0a0e1a] text-white lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden lg:block">
+        <img src="https://images.unsplash.com/photo-1507692049790-de05890cb463?auto=format&fit=crop&w=1400&q=80" alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0a0e1a]/70 via-[#0a0e1a]/50 to-[#0a0e1a]" />
+        <div className="pulse-soft absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300/20 blur-[100px]" />
+        <div className="relative flex h-full flex-col justify-between p-12">
+          <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-yellow-600 text-white"><Icon name="Cross" size={24} /></div><span className="font-display text-xl">Grace Community Church</span></div>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+            <span className="text-xs font-bold uppercase tracking-[0.3em] text-amber-200">Admin Portal</span>
+            <h1 className="mt-5 max-w-lg font-display text-5xl leading-tight">Shepherd your church’s digital home.</h1>
+            <p className="mt-5 max-w-md text-white/60">Manage every message, event, testimony and detail — beautifully, from one place.</p>
+          </motion.div>
+          <p className="text-xs text-white/40">Secure, role-based access · © {new Date().getFullYear()}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center px-5 py-12 sm:px-10">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
+          <div className="mb-8 flex items-center gap-3 lg:hidden"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-white"><Icon name="Cross" size={22} /></div><span className="font-display text-lg">Grace Community Church</span></div>
+          <span className="text-xs font-bold uppercase tracking-[0.25em] text-amber-300">{mode === 'login' ? 'Welcome back' : mode === 'forgot' ? 'Account recovery' : 'Choose a new password'}</span>
+          <h2 className="mt-3 font-display text-4xl">{mode === 'login' ? 'Sign in to dashboard' : mode === 'forgot' ? 'Forgot password?' : 'Reset password'}</h2>
+          <p className="mt-3 text-sm text-white/50">{mode === 'login' ? 'Use your administrator credentials to continue.' : mode === 'forgot' ? 'Enter your email and we’ll send a secure reset link.' : 'Your new password must be at least 8 characters.'}</p>
+
+          <form onSubmit={submit} className="mt-8 space-y-5">
+            {mode !== 'reset' && <label className="block"><span className="mb-2 block text-xs font-medium text-white/70">Email address</span><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white placeholder:text-white/30" placeholder="admin@church.org" /></label>}
+            {mode === 'login' && <label className="block"><span className="mb-2 block text-xs font-medium text-white/70">Password</span><input required type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white placeholder:text-white/30" placeholder="••••••••" /></label>}
+            {mode === 'reset' && <><label className="block"><span className="mb-2 block text-xs font-medium text-white/70">Reset token</span><input required value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white" /></label><label className="block"><span className="mb-2 block text-xs font-medium text-white/70">New password</span><input required minLength={8} type="password" value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white" /></label></>}
+            {message && <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{message}</div>}
+            <button disabled={busy} className="btn btn-primary w-full !bg-amber-500 !text-slate-950 hover:!bg-amber-400">{busy ? <Spinner size={17} /> : <>{mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Send reset link' : 'Reset password'} <Icon name="ArrowRight" size={16} /></>}</button>
+          </form>
+
+          <div className="mt-6 flex items-center justify-between text-sm">
+            {mode === 'login' ? <button onClick={() => { setMode('forgot'); setMessage(''); }} className="text-amber-300 hover:underline">Forgot password?</button> : <button onClick={() => { setMode('login'); setMessage(''); }} className="text-amber-300 hover:underline">Back to sign in</button>}
+            <a href="/" className="text-white/50 hover:text-white">← View website</a>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}

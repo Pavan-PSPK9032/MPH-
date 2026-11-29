@@ -1,0 +1,345 @@
+import mongoose from 'mongoose';
+import validator from 'validator';
+
+const { Schema, model, models } = mongoose;
+const now = () => new Date();
+
+const SEO = {
+  metaTitle: { type: String, default: '' },
+  metaDescription: { type: String, default: '' },
+  keywords: { type: String, default: '' }
+};
+const publish = {
+  published: { type: Boolean, default: true },
+  featured: { type: Boolean, default: false }
+};
+const slugOptions = { type: String, required: true, unique: true, trim: true, lowercase: true };
+const urlCheck = {
+  validator: (v) => !v || validator.isURL(v, { require_protocol: true }),
+  message: 'Must be a valid URL (including http:// or https://)'
+};
+
+/* ------------------------------ Users ------------------------------ */
+const userSchema = new Schema({
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true, validate: validator.isEmail },
+  password: { type: String, required: true, select: false },
+  role: { type: String, enum: ['admin', 'editor', 'viewer'], default: 'editor' },
+  avatar: { type: String, default: '' },
+  active: { type: Boolean, default: true },
+  lastLogin: Date,
+  resetToken: { type: String, select: false },
+  resetExpires: { type: Date, select: false }
+}, { timestamps: true });
+
+export const User = models.User || model('User', userSchema);
+
+/* ---------------------------- Settings ----------------------------- */
+const settingsSchema = new Schema({
+  key: { type: String, default: 'site', unique: true },
+  churchName: { type: String, required: true, default: 'Grace Community Church' },
+  tagline: { type: String, default: 'A place to belong, believe and become' },
+  siteTitle: { type: String, default: 'Grace Community Church' },
+  description: { type: String, default: 'Welcome to Grace Community Church' },
+  logo: { type: String, default: '' },
+  favicon: { type: String, default: '' },
+  heroImage: { type: String, default: '' },
+  heroVideo: { type: String, default: '' },
+  introBackground: { type: String, default: '' },
+  introEnabled: { type: Boolean, default: true },
+  introText: { type: String, default: 'Grace Community Church' },
+  introSubtext: { type: String, default: 'Welcome to a place of grace and belonging' },
+  introDuration: { type: Number, default: 4200, min: 1500, max: 12000 },
+  address: { type: String, default: '' },
+  phone: { type: String, default: '' },
+  email: { type: String, default: '' },
+  mapsUrl: { type: String, default: '' },
+  serviceTimes: { type: String, default: '' },
+  seo: SEO,
+  homepage: { welcomeTitle: String, welcomeText: String, verseText: String, verseReference: String },
+  emailSettings: { enabled: Boolean, host: String, port: Number, user: String, from: String },
+  notificationPrefs: { newMessages: { type: Boolean, default: true }, newPrayers: { type: Boolean, default: true }, eventReminders: { type: Boolean, default: true } }
+}, { timestamps: true });
+
+export const Settings = models.Settings || model('Settings', settingsSchema);
+Settings.getSite = async () => {
+  const existing = await Settings.findOne({ key: 'site' }).lean();
+  if (existing) return existing;
+  const created = await Settings.create({ key: 'site' });
+  return created.toObject();
+};
+
+/* ------------------------------ Themes ----------------------------- */
+const themeSchema = new Schema({
+  name: { type: String, required: true, trim: true },
+  slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  description: String,
+  colors: {
+    primary: String, secondary: String, accent: String, background: String,
+    surface: String, text: String, muted: String, button: String
+  },
+  fonts: { heading: String, body: String },
+  style: {
+    header: String, footer: String, card: String, radius: Number, hero: String,
+    navbar: String, animation: String, mode: String
+  },
+  active: { type: Boolean, default: false },
+  custom: { type: Boolean, default: true },
+  preset: { type: Boolean, default: false },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Theme = models.Theme || model('Theme', themeSchema);
+
+/* ------------------------------ Events ----------------------------- */
+const eventSchema = new Schema({
+  title: { type: String, required: true, trim: true },
+  slug: slugOptions,
+  description: String,
+  poster: String,
+  images: [String],
+  startDate: { type: Date, required: true },
+  endDate: Date,
+  location: String,
+  category: { type: String, default: 'General' },
+  registrationLink: { type: String, validate: urlCheck, default: '' },
+  ...publish,
+  order: { type: Number, default: 0 },
+  createdBy: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+
+export const Event = models.Event || model('Event', eventSchema);
+
+/* -------------------------- Announcements --------------------------- */
+const announcementSchema = new Schema({
+  title: { type: String, required: true },
+  body: String,
+  category: { type: String, default: 'News' },
+  date: { type: Date, default: now },
+  image: String,
+  pinned: { type: Boolean, default: false },
+  ...publish
+}, { timestamps: true });
+
+export const Announcement = models.Announcement || model('Announcement', announcementSchema);
+
+/* ------------------------------- Sermons ---------------------------- */
+const sermonSchema = new Schema({
+  title: { type: String, required: true },
+  slug: slugOptions,
+  speaker: String,
+  verse: String,
+  verseText: String,
+  description: String,
+  thumbnail: String,
+  videoUrl: { type: String, validate: urlCheck, default: '' },
+  audioUrl: { type: String, validate: urlCheck, default: '' },
+  category: { type: String, default: 'General' },
+  series: String,
+  date: { type: Date, default: now },
+  duration: String,
+  ...publish,
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Sermon = models.Sermon || model('Sermon', sermonSchema);
+
+/* ----------------------------- Ministries --------------------------- */
+const ministrySchema = new Schema({
+  name: { type: String, required: true },
+  slug: slugOptions,
+  description: String,
+  icon: { type: String, default: 'Heart' },
+  image: String,
+  leader: String,
+  meetingTime: String,
+  ...publish,
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Ministry = models.Ministry || model('Ministry', ministrySchema);
+
+/* ------------------------- Albums & Gallery ------------------------- */
+const albumSchema = new Schema({
+  title: { type: String, required: true },
+  slug: slugOptions,
+  description: String,
+  cover: String,
+  category: { type: String, default: 'Church Life' },
+  event: String,
+  date: { type: Date, default: now },
+  ...publish,
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Album = models.Album || model('Album', albumSchema);
+
+const gallerySchema = new Schema({
+  title: { type: String, required: true },
+  type: { type: String, enum: ['photo', 'video'], default: 'photo' },
+  url: { type: String, required: true },
+  thumbnail: String,
+  album: { type: Schema.Types.ObjectId, ref: 'Album' },
+  category: { type: String, default: 'Church Life' },
+  event: String,
+  date: { type: Date, default: now },
+  ...publish,
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Gallery = models.Gallery || model('Gallery', gallerySchema);
+
+/* -------------------------- Prayer requests ------------------------- */
+const prayerSchema = new Schema({
+  name: { type: String, default: '' },
+  email: { type: String, default: '', validate: (v) => !v || validator.isEmail(v) },
+  request: { type: String, required: true, maxlength: 3000 },
+  isPrivate: { type: Boolean, default: true },
+  prayedFor: { type: Boolean, default: false },
+  archived: { type: Boolean, default: false },
+  status: { type: String, enum: ['new', 'in-prayer', 'completed'], default: 'new' },
+  adminNote: String
+}, { timestamps: true });
+
+export const PrayerRequest = models.PrayerRequest || model('PrayerRequest', prayerSchema);
+
+/* ------------------------------ Services ---------------------------- */
+const serviceSchema = new Schema({
+  name: { type: String, required: true },
+  day: { type: String, required: true },
+  time: { type: String, required: true },
+  location: String,
+  description: String,
+  special: String,
+  ...publish,
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Service = models.Service || model('Service', serviceSchema);
+
+/* ---------------------------- Bible verses -------------------------- */
+const verseSchema = new Schema({
+  text: { type: String, required: true },
+  reference: { type: String, required: true },
+  category: { type: String, default: 'Encouragement' },
+  daily: { type: Boolean, default: false },
+  active: { type: Boolean, default: true },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Verse = models.Verse || model('Verse', verseSchema);
+
+/* ------------------------------- Pastors ---------------------------- */
+const pastorSchema = new Schema({
+  name: { type: String, required: true },
+  role: { type: String, default: 'Pastor' },
+  bio: String,
+  image: String,
+  email: String,
+  phone: String,
+  socials: { facebook: String, instagram: String, twitter: String },
+  ...publish,
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Pastor = models.Pastor || model('Pastor', pastorSchema);
+
+/* -------------------------------- Pages ----------------------------- */
+const pageSchema = new Schema({
+  title: { type: String, required: true },
+  slug: slugOptions,
+  content: String,
+  template: { type: String, default: 'default' },
+  showInMenu: { type: Boolean, default: false },
+  menuOrder: { type: Number, default: 0 },
+  seo: SEO,
+  ...publish
+}, { timestamps: true });
+
+export const Page = models.Page || model('Page', pageSchema);
+
+/* ---------------------------- Testimonials -------------------------- */
+const testimonialSchema = new Schema({
+  name: { type: String, required: true },
+  role: String,
+  quote: { type: String, required: true },
+  image: String,
+  ...publish,
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Testimonial = models.Testimonial || model('Testimonial', testimonialSchema);
+
+/* -------------------------- Contact messages ------------------------ */
+const messageSchema = new Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, validate: validator.isEmail },
+  phone: String,
+  subject: String,
+  message: { type: String, required: true, maxlength: 5000 },
+  read: { type: Boolean, default: false },
+  archived: { type: Boolean, default: false },
+  replied: { type: Boolean, default: false },
+  replyBody: String
+}, { timestamps: true });
+
+export const Message = models.Message || model('Message', messageSchema);
+
+/* -------------------------- Homepage sections ----------------------- */
+const sectionSchema = new Schema({
+  key: { type: String, required: true, unique: true },
+  type: { type: String, required: true },
+  title: String,
+  description: String,
+  image: String,
+  background: String,
+  textColor: String,
+  layout: { type: String, default: 'default' },
+  buttons: [{ label: String, href: String, variant: String }],
+  settings: { type: Schema.Types.Mixed, default: {} },
+  visible: { type: Boolean, default: true },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const Section = models.Section || model('Section', sectionSchema);
+
+/* ----------------------------- Social links ------------------------- */
+const socialSchema = new Schema({
+  platform: { type: String, required: true },
+  url: { type: String, required: true, validate: urlCheck },
+  icon: String,
+  enabled: { type: Boolean, default: true },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+
+export const SocialLink = models.SocialLink || model('SocialLink', socialSchema);
+
+/* --------------------------- Notifications -------------------------- */
+const notificationSchema = new Schema({
+  type: String,
+  title: { type: String, required: true },
+  body: String,
+  link: String,
+  read: { type: Boolean, default: false }
+}, { timestamps: true });
+
+export const Notification = models.Notification || model('Notification', notificationSchema);
+
+/* ------------------------------ Activities -------------------------- */
+const activitySchema = new Schema({
+  action: { type: String, required: true },
+  entity: String,
+  entityId: String,
+  detail: String,
+  user: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+
+export const Activity = models.Activity || model('Activity', activitySchema);
+
+export const RESOURCE_MODELS = {
+  events: Event, announcements: Announcement, sermons: Sermon, ministries: Ministry,
+  albums: Album, gallery: Gallery, prayerRequests: PrayerRequest, services: Service,
+  verses: Verse, pastors: Pastor, pages: Page, testimonials: Testimonial,
+  messages: Message, sections: Section, themes: Theme, socialLinks: SocialLink,
+  notifications: Notification
+};
