@@ -22,5 +22,10 @@
     "@tailwindcss/vite": "^4.1.11",
     "tailwindcss": "^4.1.11",
     "vite": "^7.0.0"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "4.69.0",
+    "@esbuild/linux-x64": "0.28.2",
+    "@tailwindcss/oxide-linux-x64-gnu": "4.3.5"
   }
 }
