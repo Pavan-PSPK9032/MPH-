@@ -3,17 +3,27 @@ services:
     name: grace-church-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    rootDir: server
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 20.19.0
       - key: JWT_SECRET
         generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGODB_URI
+        sync: false
       - key: CORS_ORIGIN
         sync: false
-      - key: MONGODB_URI
+      - key: CLIENT_URL
+        sync: false
+      - key: PUBLIC_SITE_URL
         sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
@@ -33,5 +43,5 @@ services:
         sync: false
       - key: ADMIN_EMAIL
         sync: false
-      - key: ADMIN_PASSWORD
-        sync: false
+      - key: ADMIN_SETUP_TOKEN
+        generateValue: true

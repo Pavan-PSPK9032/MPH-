@@ -18,9 +18,14 @@ const RESOURCE_ROUTES = [
 const slugToResource = (slug) => slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
 export default function AdminApp() {
-  const { token, user } = useAuth();
+  const { token, user, refreshUser } = useAuth();
+
+  useEffect(() => {
+    if (token && !user) refreshUser();
+  }, [token, user, refreshUser]);
 
   if (!token) return <AdminAuth />;
+  // A stale persisted token is cleared by refreshUser, which re-renders the login form.
   if (token && !user) return <div className="flex min-h-screen items-center justify-center bg-[#0a0e1a] text-white"><Spinner size={30} /></div>;
 
   return (

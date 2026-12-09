@@ -10,7 +10,7 @@ import { useToast } from '../store/toast';
 
 const statusField = (resource) => {
   const status = RESOURCES[resource]?.table?.find((c) => c.type === 'status');
-  return status?.statusKey || status?.name || 'published';
+  return status ? status.statusKey || status.name : null;
 };
 
 const toLocalInput = (value) => {
@@ -33,6 +33,8 @@ function toForm(item, fields) {
     if (item?.[f.name] === undefined || item[f.name] === null) return;
     if (f.type === 'datetime-local') form[f.name] = toLocalInput(item[f.name]);
     else if (f.type === 'json') form[f.name] = typeof item[f.name] === 'string' ? item[f.name] : JSON.stringify(item[f.name], null, 2);
+    // Selects backed by a reference arrive populated ({ _id, title }); keep the id.
+    else if (item[f.name] && typeof item[f.name] === 'object') form[f.name] = item[f.name]._id || '';
     else form[f.name] = item[f.name];
   });
   return form;
@@ -59,7 +61,7 @@ function Cell({ column, row }) {
   if (column.type === 'status') {
     const field = column.statusKey || column.name;
     const on = row?.[field];
-    value = <span className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ${on ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>{on ? 'Published' : 'Draft'}</span>;
+    value = <span className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ${on ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>{on ? (column.labels?.[0] || 'Published') : (column.labels?.[1] || 'Draft')}</span>;
   }
   if (column.type === 'thumb') {
     const src = row?.[column.thumbKey || (column.name === 'title' ? 'poster' : column.name)] || row?.image || row?.thumbnail || row?.url;
@@ -106,7 +108,7 @@ export default function ResourcePage({ resource }) {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    if (resource === 'gallery') api.get('/admin/albums?limit=100').then((r) => setAlbumOptions(r.data.map((a) => a.title))).catch(() => {});
+    if (resource === 'gallery') api.get('/admin/albums?limit=100').then((r) => setAlbumOptions(r.data.map((a) => ({ value: a._id, label: a.title })))).catch(() => {});
   }, [resource]);
   useEffect(() => {
     if (!config) return;
@@ -117,6 +119,9 @@ export default function ResourcePage({ resource }) {
   }, [params, config, canEdit, setParams]);
 
   if (!config) return <EmptyState title="Section not found" message="This content type does not exist." icon="FileText" />;
+
+  const statusKey = statusField(resource);
+  const statusLabels = config.table.find((c) => c.type === 'status')?.labels || ['Published', 'Draft'];
 
   const openAdd = () => { if (!canEdit) return; setForm(defaults(config.fields)); setEditing({ new: true }); };
   const openEdit = (item) => { if (!canEdit) return; setForm(toForm(item, config.fields)); setEditing(item); };
@@ -136,10 +141,13 @@ export default function ResourcePage({ resource }) {
   };
 
   const toggleStatus = async (item) => {
-    const field = statusField(resource);
+    if (!statusKey) return;
     setBusyAction(item._id);
-    try { await api.patch(`/admin/${resource}/${item._id}`, { [field]: !item[field] }); push(item[field] ? 'Moved to draft' : 'Published'); load(); }
-    catch (err) { push(err.message, 'error'); }
+    try {
+      await api.patch(`/admin/${resource}/${item._id}`, { [statusKey]: !item[statusKey] });
+      push(item[statusKey] ? statusLabels[1] : statusLabels[0]);
+      load();
+    } catch (err) { push(err.message, 'error'); }
     finally { setBusyAction(''); }
   };
 
@@ -181,7 +189,7 @@ export default function ResourcePage({ resource }) {
                 {canEdit && <><button onClick={() => openEdit(item)} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600 dark:hover:bg-white/10" title="Edit"><Icon name="Edit" size={16} /></button>
                   {config.preview && item.slug && <a href={config.preview(item)} target="_blank" className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-white/10" title="Preview"><Icon name="ExternalLink" size={16} /></a>}
                   {config.reply && <button onClick={() => { setReplyTo(item); setReplyBody(item.replyBody || ''); }} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-white/10" title="Reply"><Icon name="Send" size={16} /></button>}
-                  {resource !== 'messages' && <button disabled={busyAction === item._id} onClick={() => toggleStatus(item)} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-white/10" title={item[statusField(resource)] ? 'Unpublish' : 'Publish'}>{busyAction === item._id ? <Spinner size={15} /> : <Icon name={item[statusField(resource)] ? 'EyeOff' : 'Eye'} size={16} />}</button>}
+                  {statusKey && <button disabled={busyAction === item._id} onClick={() => toggleStatus(item)} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-white/10" title={item[statusKey] ? statusLabels[1] : statusLabels[0]}>{busyAction === item._id ? <Spinner size={15} /> : <Icon name={item[statusKey] ? 'EyeOff' : 'Eye'} size={16} />}</button>}
                   <button onClick={() => setDeleteId(item._id)} className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" title="Delete"><Icon name="Trash2" size={16} /></button></>}
               </div></td>
             </tr>)}</tbody></table></div>

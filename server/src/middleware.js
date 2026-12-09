@@ -1,10 +1,29 @@
 import jwt from 'jsonwebtoken';
 import { User } from './models/index.js';
 
-const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me-before-deployment';
+const DEV_SECRET = 'dev-only-secret-change-me-before-deployment';
+
+function jwtSecret() {
+  const secret = (process.env.JWT_SECRET || '').trim();
+  if (secret && secret.length >= 16) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set to a random string of at least 16 characters in production.');
+  }
+  return secret || DEV_SECRET;
+}
+
+/** Fail fast at startup when production authentication is misconfigured. */
+export function assertAuthConfig() {
+  jwtSecret();
+  if (process.env.NODE_ENV === 'production' && jwtSecret() === DEV_SECRET) {
+    throw new Error('Refusing to run production with the development JWT secret.');
+  }
+}
 
 export function signToken(user) {
-  return jwt.sign({ id: user._id, role: user.role }, SECRET, { expiresIn: '7d' });
+  return jwt.sign({ id: user._id, role: user.role }, jwtSecret(), {
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+  });
 }
 
 function readToken(req) {
@@ -19,7 +38,7 @@ export async function protect(req, res, next) {
   try {
     const token = readToken(req);
     if (!token) return res.status(401).json({ message: 'Authentication required' });
-    const decoded = jwt.verify(token, SECRET);
+    const decoded = jwt.verify(token, jwtSecret());
     const user = await User.findById(decoded.id).select('-password');
     if (!user || !user.active) return res.status(401).json({ message: 'Account is unavailable' });
     req.user = user;
@@ -46,7 +65,9 @@ export function errorHandler(err, req, res, next) {
   const status = err.status || (err.code === 11000 ? 409 : err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500);
   const message = err.code === 11000
     ? 'A record with that unique value already exists'
-    : err.message || 'Something went wrong';
+    : status >= 500 && process.env.NODE_ENV === 'production'
+      ? 'Something went wrong'
+      : err.message || 'Something went wrong';
   if (status >= 500) console.error('[error]', err);
   res.status(status).json({ message, errors: err.errors ? Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v.message])) : undefined });
 }

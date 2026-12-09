@@ -16,7 +16,7 @@ A complete database-driven church website with a cinematic public experience and
 - Secure JWT login, bcrypt password hashing, protected API routes and role-based permissions (`admin`, `editor`, `viewer`).
 - Universal **+ Add** workflow on every content list, with validation, edit, view, publish/unpublish, preview, search, filters, pagination and delete confirmation.
 - Manage events, announcements, sermons, ministries, albums, gallery, services, verses, pastors, pages, testimonials, prayer requests, contact messages, homepage sections, social links, notifications, themes and users.
-- Image/video uploads via Cloudinary when configured, otherwise local uploads in `server/uploads`.
+- Image/video uploads via Cloudinary (required in production); local development falls back to `server/uploads`.
 - Dashboard with statistics, charts, quick actions, recent activity, messages, prayer requests, events and notifications.
 - Theme Studio with eight presets, live preview, activate, create, edit, duplicate, delete and reset.
 - Homepage Builder with drag-and-drop section ordering, visibility toggles and add/edit/delete.
@@ -27,8 +27,8 @@ A complete database-driven church website with a cinematic public experience and
 | Area | Stack |
 | --- | --- |
 | API | Express 5, Mongoose 8, JWT, bcryptjs, multer, helmet, cors, express-rate-limit, nodemailer |
-| Database | MongoDB Atlas or local MongoDB fallback |
-| Media | Cloudinary (optional) or local uploads |
+| Database | MongoDB Atlas in production; local MongoDB fallback for development only |
+| Media | Cloudinary (required in production); local uploads for development |
 | Client | React 19, React Router 7, Vite 7, Tailwind CSS v4, Framer Motion, Zustand, Recharts, lucide-react |
 | Node | 20 or newer |
 
@@ -51,10 +51,10 @@ A complete database-driven church website with a cinematic public experience and
 │   │   ├── routes-*.js     # Auth and extra API routes
 │   │   ├── crud.js         # Generic admin/public CRUD
 │   │   ├── db.js           # MongoDB connection + local fallback
-│   │   └── upload.js       # Cloudinary/local upload handling
+│   │   ├── upload.js       # Cloudinary/local upload handling
+│   │   └── constants.js    # Theme presets used by the API
 │   ├── uploads/            # Local uploads when Cloudinary is not configured
 │   └── server.js           # API entry point; also serves built client in production
-├── shared/constants.js     # Theme presets and section types
 └── .env.example            # Environment variable reference
 ```
 
@@ -217,3 +217,139 @@ Run `npm audit --omit=dev` from the repository root to check production dependen
 - Use MongoDB Atlas or a managed database with authentication and backups.
 - Enable Cloudinary (or another persistent object store) for uploads in production.
 - Prayer requests and contact messages are intentionally admin-only and are never exposed through public endpoints.
+
+## Production deployment
+
+Fixed architecture: **React + Vite on Vercel** → **Express on Render** → **MongoDB Atlas**, with **Cloudinary** for media. The backend also works as a single-origin deployment (it serves `client/dist` when present), but the documented setup is the split deployment below.
+
+### 1. MongoDB Atlas
+
+1. Create a free cluster and a database user with read/write access.
+2. Network Access → allow Render. Render free instances have no fixed egress IP, so use `0.0.0.0/0` or a narrower Atlas CIDR you control.
+3. Copy the connection string and set the database name:
+
+```text
+MONGODB_URI=mongodb+srv://USERNAME:PASSWORD@CLUSTER.mongodb.net/church_db?retryWrites=true&w=majority
+```
+
+The API connects with Mongoose, creates the collections and indexes on first use, and stores every collection listed below. `NODE_ENV=production` **requires** `MONGODB_URI`; the server refuses to start against a local database and never falls back to `server/.data`. If Atlas is unreachable, startup logs the failure and database routes return `503` with a clear message instead of using local data.
+
+Collections: `users`, `settings`, `themes`, `events`, `announcements`, `sermons`, `ministries`, `albums`, `gallerys`, `prayerrequests`, `services`, `verses`, `pastors`, `pages`, `testimonials`, `messages`, `sections`, `sociallinks`, `notifications`, `activities`, `media`.
+
+### 2. Cloudinary
+
+1. Create a Cloudinary account and copy the cloud name, API key and API secret from the dashboard.
+2. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` on Render.
+3. Uploads go through `POST /api/upload` (JWT + `admin`/`editor` role), are limited to 30 MB and to image/video/audio MIME types, and are stored in the `grace-church` folder.
+4. Every upload is recorded in the `media` collection with its Cloudinary URL and `publicId`. Removing media in the admin UI (or `DELETE /api/upload?url=…`, `DELETE /api/upload/:id`) deletes the Cloudinary asset and its database record. Production never writes uploads to the Render filesystem; without Cloudinary credentials uploads return `503`.
+
+### 3. Backend on Render
+
+Create the service from `render.yaml` (Blueprint) or manually with:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `server` |
+| Build Command | `npm install` (or `npm ci`) |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+
+`server/package.json` production scripts: `start` → `node server.js`, `seed` → `node scripts/seed.js`, `create-admin` → `node scripts/create-admin.js`. The server listens on `process.env.PORT` and binds `0.0.0.0`.
+
+> The API service must have **Root Directory `server`**. With an empty root directory Render runs the repository-root build (`npm run build`) and tries to build the frontend instead of starting the API.
+
+Build tools (`vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`) are listed in `client/package.json` under `dependencies`, not `devDependencies`. Render sets `NODE_ENV=production`, so `npm install` omits dev dependencies; with them as dev dependencies the build fails with `Cannot find package '@tailwindcss/vite'`.
+
+Set these environment variables on Render:
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `NODE_ENV` | yes | `production` |
+| `MONGODB_URI` | yes | Atlas connection string |
+| `JWT_SECRET` | yes | random string, at least 32 characters; startup fails without it |
+| `JWT_EXPIRES_IN` | no | default `7d` |
+| `CORS_ORIGIN` | yes | comma-separated allowed origins, e.g. `https://your-site.vercel.app,https://www.yourdomain.com` |
+| `CLIENT_URL` | yes | Vercel site origin, used in password-reset emails |
+| `PUBLIC_SITE_URL` | no | absolute site origin for sitemap/robots output |
+| `CLOUDINARY_*` | yes | media uploads |
+| `SMTP_*`, `MAIL_FROM` | no | password-reset and reply emails |
+| `ADMIN_EMAIL` | yes | initial admin address |
+| `ADMIN_SETUP_TOKEN` | no | enables one-time `/api/auth/setup` |
+
+CORS is an explicit allowlist (`CORS_ORIGIN`, comma separated, `*` wildcards supported); unlisted origins receive `403`. Requests without an `Origin` header (health checks, server-to-server) are allowed. Credentials are disabled because authentication uses `Authorization: Bearer` tokens.
+
+Endpoints: `GET /api/health` returns `200` with database state when connected, `503` otherwise; unmatched `/api/*` routes return JSON `404`; all errors go through one handler that never exposes stack traces or credentials in production.
+
+### 4. Frontend on Vercel
+
+1. Import the repository with **Root Directory: repository root** (the root `package.json` workspaces build the client).
+2. Framework preset: Vite. Build: `npm run build` → output `client/dist` (matches `vercel.json`).
+3. Add the environment variable:
+
+```text
+VITE_API_BASE_URL=https://YOUR-RENDER-BACKEND.onrender.com/api
+```
+
+`VITE_API_URL` is still accepted for older deployments; the value may include or omit `/api`. Localhost is never hardcoded in production builds. `client/.env.production` contains the current Render URL as a fallback; Vercel project variables override it.
+4. `vercel.json` rewrites every route to `index.html`, so `/admin` and `/admin/reset` survive a refresh, and adds basic security headers plus immutable caching for `/assets`.
+
+Only `VITE_*` values are embedded in the bundle — never put database, JWT, Cloudinary or SMTP secrets in `client/` or in Vercel variables prefixed with `VITE_`.
+
+### 5. Admin initialization (production)
+
+Never use the sample credentials in production.
+
+Option A — protected seed script (Render Shell or locally with Atlas):
+
+```bash
+cd server
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' npm run create-admin
+# rotate an existing admin password
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='new-long-password' npm run create-admin -- --reset-password
+```
+
+The script hashes with bcrypt (cost 12), never prints the password, never deletes content, and refuses the sample password.
+
+Option B — one-time HTTP setup (no shell access): set `ADMIN_SETUP_TOKEN` on Render, then call once while no users exist:
+
+```bash
+curl -X POST https://YOUR-API.onrender.com/api/auth/setup \
+  -H "Content-Type: application/json" \
+  -H "x-setup-token: YOUR_SETUP_TOKEN" \
+  -d "{\"name\":\"Admin\",\"email\":\"you@example.com\",\"password\":\"a-long-unique-password\"}"
+```
+
+Once any user exists the endpoint returns `409`; unset `ADMIN_SETUP_TOKEN` afterwards.
+
+Demo content for a new production database is optional and deliberately gated:
+
+```bash
+cd server
+NODE_ENV=production ALLOW_PROD_SEED=1 FORCE_SEED=1 \
+  ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' npm run seed
+```
+
+`npm run seed` aborts in production unless `ALLOW_PROD_SEED=1` is set, and it never runs automatically during deploy — the production database is never reset implicitly.
+
+### 6. Local development
+
+```bash
+npm install
+npm run dev          # API on :5000, Vite on :5173
+```
+
+Leave `MONGODB_URI` empty in `server/.env` to use the bundled local MongoDB on `127.0.0.1:27018` (`server/.data`). `NODE_ENV` must be `development` for this fallback — `production` requires Atlas and refuses to start against a local database. Copy `.env.example` to `server/.env` and set `JWT_SECRET`. Local uploads are written to `server/uploads` and served from `/uploads`; both are development-only and are never used in production. `npm run seed` loads demo content locally.
+
+### 7. Deployment verification checklist
+
+- [ ] `npm run build` succeeds (client bundle in `client/dist`).
+- [ ] `node --check` passes for every server file.
+- [ ] Render deploy succeeds; logs show `[db] connected to MongoDB Atlas`.
+- [ ] `GET https://YOUR-API.onrender.com/api/health` → `200` with `"connected": true`.
+- [ ] `POST /api/auth/login` with the production admin returns a token; `/api/auth/me` works with it.
+- [ ] Admin can create, edit and delete an event; the public Events page shows the change.
+- [ ] Admin can upload an image; the `media` record has a Cloudinary `publicId`; deleting it removes the asset.
+- [ ] Theme activation and settings changes persist in MongoDB and appear on the public site.
+- [ ] `/admin` and `/admin/reset?token=…` load after a page refresh.
+- [ ] Requests from the Vercel origin succeed; requests from an unlisted origin get `403`.
+- [ ] No `localhost` URL in the production bundle or environment; no secrets in `client/`.

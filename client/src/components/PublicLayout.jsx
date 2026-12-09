@@ -87,7 +87,7 @@ function SearchOverlay({ open, onClose }) {
 }
 
 export default function PublicLayout() {
-  const { settings, socialLinks, menuPages, dailyVerse, mode, toggleMode } = useSite();
+  const { settings, theme, socialLinks, menuPages, dailyVerse, mode, toggleMode } = useSite();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -122,7 +122,7 @@ export default function PublicLayout() {
             <div className="flex items-center gap-1.5">
               <button onClick={() => setSearchOpen(true)} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Search"><Icon name="Search" size={19} /></button>
               <button onClick={toggleMode} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Toggle theme">
-                <Icon name={mode === 'dark' || (!mode && settings.theme?.style?.mode === 'dark') ? 'Sun' : 'Moon'} size={19} />
+                <Icon name={mode === 'dark' || (!mode && theme?.style?.mode === 'dark') ? 'Sun' : 'Moon'} size={19} />
               </button>
               <Link to="/prayer" className="btn btn-primary hidden !px-5 !py-2.5 text-xs sm:inline-flex"><Icon name="Heart" size={15} /> Pray With Us</Link>
               <button onClick={() => setMenuOpen((v) => !v)} className="rounded-full p-2.5 text-ink xl:hidden" aria-label="Menu">

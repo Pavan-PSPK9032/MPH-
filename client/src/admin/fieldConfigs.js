@@ -62,7 +62,7 @@ export const RESOURCES = {
   verses: {
     singular: 'Bible verse', icon: 'BookOpen', description: 'Verses for the website and daily verse rotation.',
     fields: [area('text', 'Verse text', true), text('reference', 'Reference', true), sel('category', 'Category', VERSE_CATEGORIES), bool('daily', 'Use as daily verse'), bool('active', 'Active'), num('order', 'Display order')],
-    table: [{ name: 'text', label: 'Verse' }, { name: 'reference', label: 'Reference' }, { name: 'daily', label: 'Daily', type: 'bool' }, { name: 'active', label: 'Status', type: 'status', statusKey: 'active' }]
+    table: [{ name: 'text', label: 'Verse' }, { name: 'reference', label: 'Reference' }, { name: 'daily', label: 'Daily', type: 'bool' }, { name: 'active', label: 'Status', type: 'status', statusKey: 'active', labels: ['Active', 'Inactive'] }]
   },
   pastors: {
     singular: 'Pastor', icon: 'User', description: 'Introduce your leadership team.',
@@ -96,12 +96,12 @@ export const RESOURCES = {
   sections: {
     singular: 'Homepage section', icon: 'Layers', description: 'Build your homepage from sections. Drag to reorder in Homepage Builder.',
     fields: [text('key', 'Section key'), sel('type', 'Section type', SECTION_TYPES), text('title', 'Heading'), area('description', 'Description'), image('image', 'Image'), text('background', 'Background colour / image'), text('textColor', 'Text colour'), text('layout', 'Layout'), json('buttons', 'Buttons (JSON array)'), json('settings', 'Extra settings (JSON)'), bool('visible', 'Visible')],
-    table: [{ name: 'title', label: 'Section' }, { name: 'type', label: 'Type' }, { name: 'layout', label: 'Layout' }, { name: 'visible', label: 'Status', type: 'status', statusKey: 'visible' }]
+    table: [{ name: 'title', label: 'Section' }, { name: 'type', label: 'Type' }, { name: 'layout', label: 'Layout' }, { name: 'visible', label: 'Status', type: 'status', statusKey: 'visible', labels: ['Visible', 'Hidden'] }]
   },
   socialLinks: {
     singular: 'Social link', icon: 'Share2', description: 'Links shown in the website footer.',
     fields: [text('platform', 'Platform', true), url('url', 'URL', true), text('icon', 'Icon name'), bool('enabled', 'Enabled'), num('order', 'Display order')],
-    table: [{ name: 'platform', label: 'Platform' }, { name: 'url', label: 'URL' }, { name: 'enabled', label: 'Status', type: 'status', statusKey: 'enabled' }]
+    table: [{ name: 'platform', label: 'Platform' }, { name: 'url', label: 'URL' }, { name: 'enabled', label: 'Status', type: 'status', statusKey: 'enabled', labels: ['Enabled', 'Disabled'] }]
   },
   themes: {
     singular: 'Theme', icon: 'Palette', description: 'Manage theme presets and custom themes.',

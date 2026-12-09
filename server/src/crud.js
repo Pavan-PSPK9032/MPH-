@@ -9,9 +9,12 @@ function applyFilters(resource, query) {
   const allowed = ['category', 'album', 'event', 'type', 'status', 'role', 'day', 'series', 'reading', 'daily', 'archived', 'published', 'visible', 'featured'];
   const filter = {};
   for (const key of allowed) {
-    if (query[key] !== undefined && query[key] !== '') {
-      filter[key] = ['true', 'false'].includes(query[key]) ? query[key] === 'true' : query[key];
-    }
+    const raw = query[key];
+    if (raw === undefined || raw === '') continue;
+    // Express can hand back arrays/objects for repeated or nested query params.
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof value !== 'string') continue;
+    filter[key] = ['true', 'false'].includes(value) ? value === 'true' : value;
   }
   if (query.upcoming === 'true') filter.startDate = { $gte: new Date() };
   if (query.past === 'true') filter.startDate = { $lt: new Date() };
@@ -21,8 +24,11 @@ function applyFilters(resource, query) {
   return filter;
 }
 
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 function searchClause(resource, search) {
   if (!search) return {};
+  search = escapeRegex(search);
   const fields = SEARCH_FIELDS.filter((f) => {
     if (resource === 'verses') return ['text', 'reference', 'category'].includes(f);
     return true;

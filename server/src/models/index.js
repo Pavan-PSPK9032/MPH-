@@ -336,6 +336,52 @@ const activitySchema = new Schema({
 
 export const Activity = models.Activity || model('Activity', activitySchema);
 
+/* --------------------------- Media uploads -------------------------- */
+const mediaSchema = new Schema({
+  url: { type: String, required: true, unique: true },
+  publicId: { type: String, required: true },
+  provider: { type: String, enum: ['cloudinary', 'local'], required: true },
+  resourceType: { type: String, default: 'image' },
+  mime: String,
+  bytes: Number,
+  width: Number,
+  height: Number,
+  format: String,
+  originalName: String,
+  uploadedBy: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+
+mediaSchema.index({ createdAt: -1 });
+mediaSchema.index({ publicId: 1, provider: 1 });
+
+export const Media = models.Media || model('Media', mediaSchema);
+
+/* ------------------------------ Indexes ----------------------------- */
+// Query indexes for the public site and admin lists (unique slug/email/key
+// indexes are already declared on the fields themselves).
+eventSchema.index({ published: 1, startDate: 1 });
+eventSchema.index({ category: 1, startDate: -1 });
+sermonSchema.index({ published: 1, date: -1 });
+sermonSchema.index({ category: 1 });
+announcementSchema.index({ published: 1, pinned: -1, date: -1 });
+ministrySchema.index({ published: 1, order: 1 });
+gallerySchema.index({ published: 1, order: 1 });
+gallerySchema.index({ album: 1, order: 1 });
+albumSchema.index({ published: 1, order: 1 });
+pageSchema.index({ published: 1, showInMenu: 1, menuOrder: 1 });
+messageSchema.index({ read: 1, createdAt: -1 });
+messageSchema.index({ archived: 1, createdAt: -1 });
+prayerSchema.index({ archived: 1, status: 1, createdAt: -1 });
+notificationSchema.index({ read: 1, createdAt: -1 });
+sectionSchema.index({ visible: 1, order: 1 });
+serviceSchema.index({ published: 1, order: 1 });
+verseSchema.index({ active: 1, daily: -1, order: 1 });
+pastorSchema.index({ published: 1, order: 1 });
+testimonialSchema.index({ published: 1, order: 1 });
+socialSchema.index({ enabled: 1, order: 1 });
+themeSchema.index({ active: 1, order: 1 });
+activitySchema.index({ createdAt: -1 });
+
 export const RESOURCE_MODELS = {
   events: Event, announcements: Announcement, sermons: Sermon, ministries: Ministry,
   albums: Album, gallery: Gallery, prayerRequests: PrayerRequest, services: Service,

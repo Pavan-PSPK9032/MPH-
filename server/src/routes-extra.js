@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer';
 import { Settings, Theme, SocialLink, Section, Page, Event, Sermon, User, Activity, Message, PrayerRequest, Notification, Album, Gallery, Ministry, Announcement, Verse, Pastor, Testimonial, Service } from './models/index.js';
 import { protect, role, asyncHandler } from './middleware.js';
 import { uniqueSlug, logActivity, notify } from './utils.js';
-import { THEME_PRESETS } from '../../shared/constants.js';
+import { THEME_PRESETS } from './constants.js';
 
 const counts = {
   events: Event, sermons: Sermon, announcements: Announcement, gallery: Gallery,
@@ -93,7 +93,11 @@ export function extraRoutes(router) {
   /* ------------------------------ Settings ---------------------------- */
   router.get('/admin/settings', protect, asyncHandler(async (req, res) => res.json(await Settings.getSite())));
   router.put('/admin/settings', protect, role('admin'), asyncHandler(async (req, res) => {
-    const allowed = Object.keys(Settings.schema.paths).filter((k) => !['_id', '__v', 'createdAt', 'updatedAt', 'key'].includes(k));
+    // Only top-level settings keys are writable. Nested groups (seo, homepage,
+    // emailSettings, notificationPrefs) are saved as whole objects, because
+    // Mongoose exposes them as dot-paths ('seo.metaTitle') that never match a
+    // plain JSON body key.
+    const allowed = ['churchName', 'tagline', 'siteTitle', 'description', 'logo', 'favicon', 'heroImage', 'heroVideo', 'introBackground', 'introEnabled', 'introText', 'introSubtext', 'introDuration', 'address', 'phone', 'email', 'mapsUrl', 'serviceTimes', 'seo', 'homepage', 'emailSettings', 'notificationPrefs'];
     const update = {};
     for (const key of allowed) if (req.body[key] !== undefined) update[key] = req.body[key];
     const doc = await Settings.findOneAndUpdate({ key: 'site' }, update, { new: true, upsert: true, runValidators: true });
@@ -183,14 +187,9 @@ export function extraRoutes(router) {
     res.json({ message: 'Reply recorded' + (process.env.SMTP_HOST ? ' and emailed' : ' (email integration not configured)') });
   }));
 
-  /* --------------------------- Notifications -------------------------- */
+  /* ----------------------- Notifications -------------------------- */
   router.post('/admin/notifications/read-all', protect, asyncHandler(async (req, res) => {
     await Notification.updateMany({ read: false }, { $set: { read: true } });
     res.json({ message: 'All notifications marked as read' });
   }));
-
-  /* --------------------------- Health check --------------------------- */
-  const health = (req, res) => res.json({ ok: true, version: '1.0.0', time: new Date().toISOString() });
-  router.get('/health', health);
-  router.get('/public/health', health);
 }

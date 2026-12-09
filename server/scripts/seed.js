@@ -7,7 +7,7 @@ import {
   PrayerRequest, Service, Verse, Pastor, Page, Testimonial, Message, Section,
   SocialLink, Notification, Activity
 } from '../src/models/index.js';
-import { THEME_PRESETS } from '../../shared/constants.js';
+import { THEME_PRESETS } from '../src/constants.js';
 
 const img = (id, w = 1400) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 const IMG = {
@@ -30,11 +30,22 @@ const daysFromNow = (n, hour = 10) => {
 
 async function main() {
   await connectDB();
+  const production = process.env.NODE_ENV === 'production';
   const force = process.env.FORCE_SEED === '1' || process.argv.includes('--force');
+  if (production && process.env.ALLOW_PROD_SEED !== '1') {
+    console.error('[seed] refusing to modify a production database. Set ALLOW_PROD_SEED=1 to confirm.');
+    await closeDB();
+    process.exit(1);
+  }
   if (!force && await Event.countDocuments()) {
     console.log('[seed] database already has content — skipping (use --force to replace)');
     await closeDB();
     return;
+  }
+  if (production && (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'ChangeMe123!')) {
+    console.error('[seed] production seeding requires ADMIN_EMAIL and a non-default ADMIN_PASSWORD.');
+    await closeDB();
+    process.exit(1);
   }
 
   await Promise.all([
@@ -45,16 +56,17 @@ async function main() {
     Section.deleteMany({}), SocialLink.deleteMany({}), Notification.deleteMany({}), Activity.deleteMany({})
   ]);
 
-  const [admin] = await Promise.all([
-    User.create({
-      name: 'Admin', email: (process.env.ADMIN_EMAIL || 'admin@gracecommunity.org').toLowerCase(),
-      password: await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe123!', 12), role: 'admin', active: true
-    }),
-    User.create({
+  const users = [{
+    name: 'Admin', email: (process.env.ADMIN_EMAIL || 'admin@gracecommunity.org').toLowerCase(),
+    password: await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe123!', 12), role: 'admin', active: true
+  }];
+  if (!production) {
+    users.push({
       name: 'Church Editor', email: 'editor@gracecommunity.org',
       password: await bcrypt.hash('Editor123!', 12), role: 'editor', active: true
-    })
-  ]);
+    });
+  }
+  const [admin] = await User.create(users);
 
   await Settings.create({
     key: 'site',

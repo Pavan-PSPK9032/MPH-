@@ -1,5 +1,13 @@
 const TOKEN_KEY = 'gcc_token';
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+// Production builds use VITE_API_BASE_URL (the API origin, optionally ending in
+// /api). VITE_API_URL is still accepted for existing deployments.
+const rawBase = String(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+const API_BASE = !rawBase ? '' : /\/api$/i.test(rawBase) ? rawBase : `${rawBase}/api`;
+
+export const apiOrigin = API_BASE;
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token) => token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
@@ -8,7 +16,7 @@ async function request(path, options = {}) {
   const { body, headers = {}, method = 'GET', ...rest } = options;
   const token = getToken();
   const isForm = body instanceof FormData;
-  const res = await fetch(`${API_BASE}/api${path}`, {
+  const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -40,5 +48,6 @@ export const api = {
     const form = new FormData();
     (Array.isArray(files) ? files : [files]).forEach((f) => form.append('files', f));
     return request('/upload', { method: 'POST', body: form });
-  }
+  },
+  deleteMedia: (url) => request(`/upload?url=${encodeURIComponent(url)}`, { method: 'DELETE' })
 };

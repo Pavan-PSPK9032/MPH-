@@ -8,8 +8,9 @@ import { useToast } from '../store/toast';
 import { api } from '../lib/api';
 
 export default function AdminAuth() {
-  const [mode, setMode] = useState('login');
-  const [form, setForm] = useState({ email: '', password: '', newPassword: '', token: new URLSearchParams(window.location.search).get('token') || '' });
+  const urlToken = new URLSearchParams(window.location.search).get('token') || '';
+  const [mode, setMode] = useState(urlToken ? 'reset' : 'login');
+  const [form, setForm] = useState({ email: '', password: '', newPassword: '', token: urlToken });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const login = useAuth((s) => s.login);

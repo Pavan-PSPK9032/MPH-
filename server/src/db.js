@@ -8,6 +8,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
 let localProcess;
+let listenersAttached = false;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const isProduction = () => process.env.NODE_ENV === 'production';
 
 function startLocalMongo() {
   const candidates = [
@@ -30,25 +34,85 @@ function startLocalMongo() {
   return 'mongodb://127.0.0.1:27018/grace-church';
 }
 
-export async function connectDB() {
-  const configured = Boolean(process.env.MONGODB_URI);
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27018/grace-church';
-  mongoose.set('strictQuery', true);
-  if (!configured) {
-    try {
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 1200 });
-    } catch {
-      startLocalMongo();
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
-    }
-  } else {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
-  }
-  console.log(`[db] connected to ${configured ? 'configured MongoDB' : 'local MongoDB (server/.data)'}`);
-  return mongoose.connection;
+function attachListeners() {
+  if (listenersAttached) return;
+  listenersAttached = true;
+  mongoose.connection.on('disconnected', () => console.warn('[db] disconnected from MongoDB'));
+  mongoose.connection.on('reconnected', () => console.log('[db] reconnected to MongoDB'));
+  mongoose.connection.on('error', (err) => console.error('[db] connection error:', err.message));
 }
 
-export function closeDB() {
+export const isDbConnected = () => mongoose.connection.readyState === 1;
+
+export function dbStatus() {
+  return {
+    state: mongoose.connection.readyState,
+    name: mongoose.connection.name || null,
+    host: mongoose.connection.host || null
+  };
+}
+
+/**
+ * Connect to MongoDB.
+ *
+ * Production (NODE_ENV=production) always requires MONGODB_URI pointing at
+ * MongoDB Atlas and never starts or falls back to a local database.
+ * Development may omit MONGODB_URI to use the bundled local MongoDB on 27018.
+ */
+export async function connectDB() {
+  const production = isProduction();
+  const configuredUri = (process.env.MONGODB_URI || '').trim();
+  mongoose.set('strictQuery', true);
+  attachListeners();
+
+  if (production) {
+    if (!configuredUri) {
+      throw new Error(
+        'MONGODB_URI is not set. Production requires a MongoDB Atlas connection string; the local database fallback is disabled.'
+      );
+    }
+    if (/^mongodb(\+srv)?:\/\/(localhost|127\.0\.0\.1)/i.test(configuredUri)) {
+      throw new Error(
+        'MONGODB_URI points at a local MongoDB instance. Production must use MongoDB Atlas.'
+      );
+    }
+  }
+
+  let uri = configuredUri;
+  if (!uri) {
+    uri = 'mongodb://127.0.0.1:27018/grace-church';
+    try {
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 1200, maxPoolSize: 10 });
+    } catch {
+      console.log('[db] no local MongoDB running — starting one on 127.0.0.1:27018 (development only)');
+      startLocalMongo();
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000, maxPoolSize: 10 });
+    }
+    console.log('[db] connected to local MongoDB (server/.data)');
+    return mongoose.connection;
+  }
+
+  const attempts = production ? 5 : 1;
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 15000,
+        maxPoolSize: 10,
+        retryWrites: true
+      });
+      console.log(`[db] connected to ${production ? 'MongoDB Atlas' : 'configured MongoDB'} (${mongoose.connection.name})`);
+      return mongoose.connection;
+    } catch (err) {
+      lastError = err;
+      console.error(`[db] connection attempt ${attempt}/${attempts} failed: ${err.message}`);
+      if (attempt < attempts) await sleep(3000 * attempt);
+    }
+  }
+  throw lastError;
+}
+
+export async function closeDB() {
   if (localProcess) localProcess.kill();
-  return mongoose.disconnect();
+  if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
 }

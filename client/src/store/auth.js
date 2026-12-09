@@ -25,6 +25,10 @@ export const useAuth = create(persist((set, get) => ({
   },
   refreshUser: async () => {
     if (!get().token) return;
-    try { set({ user: await api.get('/auth/me') }); } catch { /* handled by api */ }
+    try { set({ user: await api.get('/auth/me') }); }
+    catch (err) {
+      // An expired or revoked session must not leave the admin stuck on a spinner.
+      if (err.status === 401 || err.status === 403) get().logout();
+    }
   }
 }), { name: 'gcc_auth' }));

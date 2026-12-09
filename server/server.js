@@ -6,8 +6,8 @@ import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { connectDB } from './src/db.js';
-import { asyncHandler, errorHandler } from './src/middleware.js';
+import { connectDB, closeDB, isDbConnected, dbStatus } from './src/db.js';
+import { asyncHandler, errorHandler, assertAuthConfig } from './src/middleware.js';
 import { Event, Page, Sermon } from './src/models/index.js';
 import { adminCrud, publicCrud } from './src/crud.js';
 import { authRoutes } from './src/routes-auth.js';
@@ -15,17 +15,98 @@ import { extraRoutes } from './src/routes-extra.js';
 import { uploadRoutes, uploadDir } from './src/upload.js';
 
 const app = express();
+const production = process.env.NODE_ENV === 'production';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+/* ------------------------------- CORS ------------------------------- */
+const normaliseOrigin = (value) => value.trim().replace(/\/+$/, '');
+const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const configuredOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map(normaliseOrigin)
+  .filter(Boolean);
+const devOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173'
+];
+const allowedOrigins = production
+  ? configuredOrigins
+  : Array.from(new Set([...configuredOrigins, ...devOrigins]));
+
+const originAllowed = (origin) => allowedOrigins.some((pattern) => {
+  if (pattern === origin) return true;
+  if (!pattern.includes('*')) return false;
+  return new RegExp(`^${pattern.split('*').map(escapeRegex).join('.*')}$`).test(origin);
+});
+
+if (production && !allowedOrigins.length) {
+  console.warn('[cors] CORS_ORIGIN is not set — only same-origin requests will be accepted.');
+}
 
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
-app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || true, credentials: true }));
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static(uploadDir, { maxAge: '7d' }));
+app.use(cors({
+  origin(origin, callback) {
+    // Same-origin, server-to-server and health probes send no Origin header.
+    if (!origin || originAllowed(normaliseOrigin(origin))) return callback(null, true);
+    console.warn(`[cors] blocked request from ${origin}`);
+    return callback(Object.assign(new Error('Origin is not allowed by CORS'), { status: 403 }));
+  },
+  credentials: false,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 86400
+}));
 
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 2000, standardHeaders: true, legacyHeaders: false }));
-app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, message: { message: 'Too many attempts. Please try again later.' } }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+if (!production) app.use('/uploads', express.static(uploadDir, { maxAge: '7d' }));
+
+app.use('/api', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 2000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === '/health'
+}));
+app.use('/api/auth', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Please try again later.' }
+}));
+
+/* ----------------------------- Health ------------------------------- */
+const healthHandler = (req, res) => {
+  const connected = isDbConnected();
+  res.status(connected ? 200 : 503).json({
+    ok: connected,
+    service: 'grace-church-api',
+    version: '1.0.0',
+    environment: process.env.NODE_ENV || 'development',
+    uptime: Math.round(process.uptime()),
+    db: { ...dbStatus(), connected },
+    time: new Date().toISOString()
+  });
+};
+
+app.get('/api/health', healthHandler);
+app.get('/api/public/health', healthHandler);
+
+// Every other API route needs the database. Fail with a clear message instead
+// of hanging or leaking connection details.
+app.use('/api', (req, res, next) => {
+  if (isDbConnected()) return next();
+  res.status(503).json({
+    message: 'The database is unavailable. Please try again shortly.',
+    detail: 'The API could not connect to MongoDB.'
+  });
+});
 
 const api = express.Router();
 authRoutes(api);
@@ -35,7 +116,8 @@ publicCrud(api);
 uploadRoutes(api);
 app.use('/api', api);
 
-const baseUrl = (req) => `${req.protocol}://${req.get('host')}`;
+/* --------------------------- SEO endpoints -------------------------- */
+const baseUrl = (req) => process.env.PUBLIC_SITE_URL?.replace(/\/+$/, '') || `${req.protocol}://${req.get('host')}`;
 const escapeXml = (value) => String(value).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
 
 app.get('/robots.txt', (req, res) => {
@@ -58,18 +140,51 @@ app.get('/sitemap.xml', asyncHandler(async (req, res) => {
   res.type('application/xml').send(xml);
 }));
 
+/* --------------------------- Static client -------------------------- */
 const dist = path.join(root, 'client', 'dist');
 if (fs.existsSync(dist)) {
-  app.use(express.static(dist));
+  app.use(express.static(dist, { maxAge: '1h', index: false }));
   app.get(/.*/, (req, res, next) => req.path.startsWith('/api') ? next() : res.sendFile(path.join(dist, 'index.html')));
 }
 
+app.use('/api', (req, res) => {
+  res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
+});
+
 app.use(errorHandler);
 
+/* ------------------------------ Startup ----------------------------- */
 const port = Number(process.env.PORT) || 5000;
+
+assertAuthConfig();
+if (production && !(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET)) {
+  console.warn('[media] Cloudinary is not configured — uploads will be rejected in production.');
+}
+
+const server = app.listen(port, '0.0.0.0', () => {
+  console.log(`[api] listening on port ${port} (${process.env.NODE_ENV || 'development'})`);
+});
+
 connectDB()
-  .then(() => app.listen(port, () => console.log(`[api] http://localhost:${port}`)))
+  .then(() => console.log('[api] database ready'))
   .catch((err) => {
-    console.error('[db] failed to connect', err);
-    process.exit(1);
+    console.error('[db] FATAL: could not connect to MongoDB:', err.message);
+    console.error('[db] The API is running but database routes return 503 until MongoDB is reachable.');
   });
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[api] ${signal} received — shutting down`);
+  const timer = setTimeout(() => process.exit(1), 10000);
+  timer.unref();
+  server.close(async () => {
+    try { await closeDB(); } catch (err) { console.error('[db] close failed:', err.message); }
+    process.exit(0);
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('unhandledRejection', (reason) => console.error('[api] unhandled rejection:', reason));

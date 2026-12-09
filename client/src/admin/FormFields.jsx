@@ -29,7 +29,7 @@ export function ImagePicker({ value = '', onChange, multiple = false, label = 'U
         {values.map((url, i) => (
           <div key={i} className="group relative h-24 w-32 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-white/10 dark:bg-white/5">
             {/\.(mp4|webm|mp3|wav)(\?|$)/i.test(url) ? <div className="flex h-full flex-col items-center justify-center gap-1 text-slate-500"><Icon name="Play" size={20} /><span className="max-w-full truncate px-2 text-[0.6rem]">Media</span></div> : <img src={url} alt="" className="h-full w-full object-cover" />}
-            <button type="button" onClick={() => multiple ? onChange(values.filter((_, j) => j !== i)) : onChange('')} className="absolute right-1 top-1 rounded-full bg-red-600 p-1 text-white opacity-0 transition group-hover:opacity-100"><Icon name="X" size={12} /></button>
+            <button type="button" onClick={() => { const removed = values[i]; multiple ? onChange(values.filter((_, j) => j !== i)) : onChange(''); if (removed) api.deleteMedia(removed).catch(() => {}); }} className="absolute right-1 top-1 rounded-full bg-red-600 p-1 text-white opacity-0 transition group-hover:opacity-100"><Icon name="X" size={12} /></button>
           </div>
         ))}
         <button type="button" onClick={() => input.current?.click()} disabled={busy} className="flex h-24 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-xs text-slate-500 transition hover:border-amber-400 hover:text-amber-600 dark:border-white/15">
@@ -74,7 +74,11 @@ export function DynamicField({ field, value, onChange, options }) {
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${value ? 'left-[1.4rem]' : 'left-0.5'}`} />
       </button>
     );
-    case 'select': return <select {...common} onChange={(e) => onChange(e.target.value)}><option value="">— Select —</option>{(options || field.options || []).map((o) => <option key={o} value={o}>{o}</option>)}</select>;
+    case 'select': return <select {...common} onChange={(e) => onChange(e.target.value)}><option value="">— Select —</option>{(options || field.options || []).map((o) => (
+      typeof o === 'object' && o !== null
+        ? <option key={o.value} value={o.value}>{o.label}</option>
+        : <option key={o} value={o}>{o}</option>
+    ))}</select>;
     case 'number': return <input {...common} type="number" onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))} />;
     case 'datetime-local': return <input {...common} type="datetime-local" onChange={(e) => onChange(e.target.value)} />;
     default: return <input {...common} type={field.type === 'url' ? 'url' : 'text'} required={field.required} onChange={(e) => onChange(e.target.value)} placeholder={field.placeholder || ''} />;
