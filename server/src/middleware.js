@@ -1,5 +1,6 @@
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { User, Member } from './models/index.js';
+import { User, Member, AuthSession } from './models/index.js';
 
 const DEV_SECRET = 'dev-only-secret-change-me-before-deployment';
 
@@ -26,10 +27,27 @@ export function signToken(user) {
   });
 }
 
-export function signMemberToken(member) {
-  return jwt.sign({ id: member._id, kind: 'member' }, jwtSecret(), {
-    expiresIn: process.env.MEMBER_JWT_EXPIRES_IN || '30d'
+export function signMemberToken(member, sessionId) {
+  return jwt.sign(
+    { id: member._id, kind: 'member', ...(sessionId ? { jti: sessionId } : {}) },
+    jwtSecret(),
+    { expiresIn: process.env.MEMBER_JWT_EXPIRES_IN || '30d' }
+  );
+}
+
+/** Create a revocable member session and return its token. */
+export async function createMemberSession(member, req, method = 'password') {
+  const jti = crypto.randomBytes(18).toString('hex');
+  const days = Number(process.env.MEMBER_SESSION_DAYS) || 30;
+  await AuthSession.create({
+    jti,
+    member: member._id,
+    method,
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 250),
+    ip: String(req.ip || '').slice(0, 60),
+    expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000)
   });
+  return signMemberToken(member, jti);
 }
 
 function readToken(req) {
@@ -61,6 +79,12 @@ export async function protectMember(req, res, next) {
     if (!token) return res.status(401).json({ message: 'Please sign in to continue' });
     const decoded = jwt.verify(token, jwtSecret());
     if (decoded.kind !== 'member') return res.status(401).json({ message: 'This session is not a member session' });
+    if (decoded.jti) {
+      const session = await AuthSession.findOne({ jti: decoded.jti }).select('revokedAt expiresAt').lean();
+      if (!session || session.revokedAt || session.expiresAt < new Date()) {
+        return res.status(401).json({ message: 'This session has ended. Please sign in again.' });
+      }
+    }
     const member = await Member.findById(decoded.id).select('+qrToken');
     if (!member || member.status !== 'active') return res.status(401).json({ message: 'Member account is unavailable' });
     req.member = member;

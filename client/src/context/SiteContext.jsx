@@ -1,19 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import { api } from '../lib/api';
+import { applyTokens, tokensFromSiteTheme } from '../lib/theme';
+import { useTheme } from '../store/theme';
 
 const SiteContext = createContext(null);
 
 function applyTheme(theme) {
   if (!theme) return;
-  const root = document.documentElement;
-  const map = { background: 'bg', text: 'text' };
-  Object.entries(theme.colors || {}).forEach(([key, value]) => {
-    if (value) root.style.setProperty(`--${map[key] || key}`, value);
-  });
-  if (theme.fonts?.heading) root.style.setProperty('--font-heading', `'${theme.fonts.heading}', Georgia, serif`);
-  if (theme.fonts?.body) root.style.setProperty('--font-body', `'${theme.fonts.body}', system-ui, sans-serif`);
-  if (theme.style?.radius) root.style.setProperty('--radius', `${theme.style.radius}px`);
-  if (theme.style?.mode) root.dataset.baseMode = theme.style.mode;
+  const tokens = tokensFromSiteTheme(theme);
+  useTheme.getState().setSiteTokens(tokens);
+  if (!useTheme.getState().active) applyTokens(tokens);
 }
 
 export function SiteProvider({ children }) {

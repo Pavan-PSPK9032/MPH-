@@ -5,7 +5,7 @@ import { connectDB, closeDB } from '../src/db.js';
 import {
   User, Settings, Theme, Event, Announcement, Sermon, Ministry, Album, Gallery,
   PrayerRequest, Service, Verse, Pastor, Page, Testimonial, Message, Section,
-  SocialLink, Notification, Activity, Volunteer, ReadingPlan
+  SocialLink, Notification, Activity, Volunteer, ReadingPlan, SplashScreen
 } from '../src/models/index.js';
 import { THEME_PRESETS } from '../src/constants.js';
 
@@ -95,6 +95,25 @@ async function main() {
   });
 
   await Theme.insertMany(THEME_PRESETS.map((t, i) => ({ ...t, active: i === 0, custom: false, preset: true, order: i })));
+
+  await SplashScreen.findOneAndUpdate(
+    { key: 'site' },
+    {
+      $setOnInsert: {
+        key: 'site',
+        enabled: true,
+        mediaUrl: '',
+        mediaType: 'none',
+        title: 'Grace Community Church',
+        subtitle: 'A place to belong, believe and become',
+        durationMs: 4200,
+        skippable: true,
+        showOncePerSession: true,
+        allowReplay: true
+      }
+    },
+    { upsert: true }
+  );
 
   await SocialLink.insertMany([
     { platform: 'Facebook', url: 'https://facebook.com', icon: 'Facebook', enabled: true, order: 0 },

@@ -1,11 +1,12 @@
 import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { SiteProvider, useSite } from './context/SiteContext';
+import { SiteProvider } from './context/SiteContext';
 import PublicLayout from './components/PublicLayout';
 import Intro from './components/Intro';
 import { Toasts } from './components/ui';
 import Home from './pages/Home';
+import { bootstrapTheme } from './store/theme';
 const publicPage = (name) => lazy(() => import('./pages/PublicPages').then((m) => ({ default: m[name] })));
 const About = publicPage('About');
 const Events = publicPage('Events');
@@ -24,6 +25,7 @@ const Donations = extraPage('Donations');
 const DonationSuccess = extraPage('DonationSuccess');
 const BibleAssistant = extraPage('BibleAssistant');
 const ReadingPlanPage = extraPage('ReadingPlanPage');
+const ThemeStudioPage = lazy(() => import('./pages/ThemeStudioPage'));
 const memberPage = (name) => lazy(() => import('./pages/MemberPages').then((m) => ({ default: m[name] })));
 const MemberPortal = memberPage('MemberPortal');
 const MemberReset = memberPage('MemberReset');
@@ -32,22 +34,28 @@ const AdminApp = lazy(() => import('./admin/AdminApp'));
 import './index.css';
 
 function OpeningExperience() {
-  const { settings, loading } = useSite();
+  const [active, setActive] = useState(true);
+  const [force, setForce] = useState(false);
   const location = useLocation();
-  const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (loading || !settings.introEnabled) return;
-    if (location.pathname !== '/') return;
-    if (sessionStorage.getItem('gcc_intro_seen')) return;
-    const t = setTimeout(() => setShow(true), 300);
-    return () => clearTimeout(t);
-  }, [loading, settings.introEnabled, location.pathname]);
+    const replay = () => {
+      try { sessionStorage.removeItem('gcc_splash_seen'); } catch { /* ignore */ }
+      setForce(true);
+      setActive(true);
+      window.dispatchEvent(new Event('gcc:replay-splash'));
+    };
+    window.addEventListener('gcc:replay-intro', replay);
+    return () => window.removeEventListener('gcc:replay-intro', replay);
+  }, []);
 
-  return show ? <Intro onFinish={() => setShow(false)} /> : null;
+  // The intro belongs to the public website, never to the admin portal.
+  if (!active || location.pathname.startsWith('/admin')) return null;
+  return <Intro force={force} onFinish={() => { setActive(false); setForce(false); }} />;
 }
 
 function App() {
+  useEffect(() => { bootstrapTheme(); }, []);
   return (
     <>
       <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-canvas"><div className="skeleton h-12 w-56" /></div>}>
@@ -67,6 +75,7 @@ function App() {
           <Route path="/donations/success" element={<DonationSuccess />} />
           <Route path="/bible" element={<BibleAssistant />} />
           <Route path="/reading-plan" element={<ReadingPlanPage />} />
+          <Route path="/theme-studio" element={<ThemeStudioPage />} />
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/member" element={<MemberPortal />} />

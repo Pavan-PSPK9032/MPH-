@@ -41,7 +41,8 @@ const GROUPS = [
   ]},
   { label: 'Design & Settings', items: [
     { to: '/admin/section-builder', label: 'Homepage Builder', icon: 'Layers' },
-    { to: '/admin/themes', label: 'Theme Studio', icon: 'Palette' },
+    { to: '/admin/theme-manager', label: 'Theme Manager', icon: 'Palette' },
+    { to: '/admin/themes', label: 'Theme Studio', icon: 'Sparkles' },
     { to: '/admin/social-links', label: 'Social Links', icon: 'Share2' },
     { to: '/admin/settings', label: 'Settings', icon: 'Settings', adminOnly: true }
   ]}

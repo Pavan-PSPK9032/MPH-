@@ -5,7 +5,8 @@ A complete database-driven church website with a cinematic public experience and
 ## What is included
 
 ### Public website
-- Cinematic intro with skip control and admin-configurable text, media, duration and enable/disable.
+- Cinematic splash intro with the admin-uploaded GIF, image or MP4/WebM, subtle 3D push-in, skip, replay, once-per-session playback, reduced-motion support and a media-failure fallback.
+- **Theme Studio** (`/theme-studio`): 13 designed themes plus seasonal themes, live preview, apply, favourites, recently used, custom theme creator, and safe import from JSON, CSS or an image palette. Each member keeps their own themes and active theme.
 - Dynamic homepage sections: hero, about, services, events, sermons, ministries, gallery, Bible verse, prayer, contact, testimonials, pastors, calls to action, custom text/image/video.
 - Dedicated pages for About, Services, Events, Sermons, Ministries, Gallery, Prayer, Giving, Bible Assistant, Contact and custom database-driven pages.
 - Event and sermon detail routes with SEO-friendly slugs; upcoming and past event views.
@@ -14,7 +15,7 @@ A complete database-driven church website with a cinematic public experience and
 - QR attendance check-in page for welcome teams, plus manual attendance in the admin.
 - Digital Bible reading planner with member progress tracking (admin-managed reading days).
 - Global search, gallery lightbox, sermon video embeds, prayer request and contact forms.
-- Light/dark themes, responsive layouts, animated transitions, skeleton loading and empty states.
+- Per-account themes built on CSS variables, responsive layouts, animated transitions, skeleton loading and empty states.
 
 ### Admin CMS
 - Secure staff JWT login, bcrypt password hashing, protected API routes and role-based permissions (`admin`, `editor`, `viewer`). Member accounts are a separate login with their own token and cannot reach staff routes.
@@ -24,7 +25,8 @@ A complete database-driven church website with a cinematic public experience and
 - Manage events, announcements, sermons, ministries, albums, gallery, services, verses, pastors, pages, testimonials, prayer requests, contact messages, homepage sections, social links, notifications, themes and users.
 - Image/video uploads via Cloudinary (required in production); local development falls back to `server/uploads`.
 - Dashboard with statistics, charts, quick actions, recent activity, messages, prayer requests, events and notifications.
-- Theme Studio with eight presets, live preview, activate, create, edit, duplicate, delete and reset.
+- Admin Theme Manager: publish or unpublish global and seasonal themes, set the website default, edit or delete themes, and manage the splash media, duration, skip and replay rules.
+- Legacy Theme Studio editor with presets, live preview, activate, create, edit, duplicate, delete and reset.
 - Homepage Builder with drag-and-drop section ordering, visibility toggles and add/edit/delete.
 - Prayer requests and contact messages are private and only available to authenticated admins/editors.
 
@@ -282,6 +284,8 @@ Set these environment variables on Render:
 | `ADMIN_EMAIL` | yes | initial admin address |
 | `ADMIN_SETUP_TOKEN` | no | enables one-time `/api/auth/setup` |
 | `MEMBER_JWT_EXPIRES_IN` | no | member session length, default `30d` |
+| `MEMBER_SESSION_DAYS` | no | how long a stored member session record is kept, default `30` |
+| `GOOGLE_CLIENT_ID` | no | enables the real **Continue with Google** button; the server verifies every Google ID token |
 | `DONATION_CURRENCY` | no | giving currency, default `usd` |
 | `STRIPE_SECRET_KEY` | no | enables card giving; payments are verified on the server |
 | `AI_API_KEY` | no | enables the Bible assistant, summaries and transcription |
@@ -394,7 +398,37 @@ NODE_ENV=production ALLOW_PROD_SEED=1 FORCE_SEED=1 \
 
 - Set `YOUTUBE_CHANNEL_ID` (live stream embed) or `YOUTUBE_VIDEO_ID` (one video) to show worship on `/services`.
 
-### 7. Local development
+### 7. Theme Studio, Google sign-in and splash screen
+
+**Theme Studio** (`/theme-studio`, linked in the main navigation)
+
+- Built-in themes: Light, Dark, Midnight Blue, Royal Gold, Ocean Blue, Forest Green, Purple Elegance, Sunset, Minimal White, Warm Beige, Christmas, Easter and Modern Glass, plus New Year, Thanksgiving, Harvest Festival and Special Church Events.
+- Members can create a theme (12 colour controls, header, footer, cards, border, shadow, fonts, radius, background image), edit, duplicate, delete, favourite, save, export JSON and reset to the website default. The active theme is stored as a validated snapshot on the member account, so it survives sign-out and sign-in on another device.
+- Import accepts a `.json` theme file, a `.css` file with `--primary` style variables, and an image (palette extraction in the browser). Files are read as text or pixels only — no JavaScript or HTML is executed. ZIP packages are refused by design.
+- Theme tokens are validated on the server: colours must be hex values, fonts must be from the supported list, image links must be `https`, and the payload is size-limited. A member can only change or delete themes they own.
+
+**Member accounts and Google sign-in**
+
+- Email/password registration and sign-in, show/hide password, *Keep me signed in*, profile photo upload, password change and reset. Each member has a unique ID, membership number, login method and preferences.
+- `GOOGLE_CLIENT_ID` enables **Continue with Google** using Google Identity Services. The browser receives a Google ID token and the server verifies it with `https://oauth2.googleapis.com/tokeninfo` (issuer, audience, expiry and verified email) before creating or linking an account. An existing email account is linked, never duplicated, and password sign-in keeps working.
+- Without `GOOGLE_CLIENT_ID` the button is not rendered, and `POST /api/member/google` returns `503`.
+- Member sessions are recorded in the `authsessions` collection and revoked on sign-out. Member roles (`member`, `volunteer`, `leader`) are managed by staff; members can never grant themselves a staff role.
+
+**Google OAuth setup**
+
+1. Open Google Cloud Console → **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application**.
+2. Authorized JavaScript origins: `https://your-site.vercel.app`, `https://yourdomain.com` and `http://localhost:5173` for development.
+3. Copy the client ID (not the secret) to `GOOGLE_CLIENT_ID` on Render and restart the API.
+4. Open `/member` and confirm the official Google button appears. Google shows a project warning until the OAuth consent screen is published.
+
+**Splash screen** (Admin → Theme Manager)
+
+- Upload the GIF, image, MP4 or WebM. The media is stored in Cloudinary, with its original quality.
+- Set the title, subtitle, duration (1–20 s), skip availability, once-per-session playback and replay availability. The API exposes only these fields at `GET /api/public/splash`.
+- The intro plays on the public website only, never in the admin portal, and respects `prefers-reduced-motion`. Visitors can replay it from the footer, and members can switch it off in **Member → Theme Studio**.
+- Without media the intro shows the animated gold cross and church name, so a missing file never blocks the site.
+
+### 8. Local development
 
 ```bash
 npm install
@@ -403,7 +437,7 @@ npm run dev          # API on :5000, Vite on :5173
 
 Leave `MONGODB_URI` empty in `server/.env` to use the bundled local MongoDB on `127.0.0.1:27018` (`server/.data`). `NODE_ENV` must be `development` for this fallback — `production` requires Atlas and refuses to start against a local database. Copy `.env.example` to `server/.env` and set `JWT_SECRET`. Local uploads are written to `server/uploads` and served from `/uploads`; both are development-only and are never used in production. `npm run seed` loads demo content locally.
 
-### 8. Deployment verification checklist
+### 9. Deployment verification checklist
 
 - [ ] `npm run build` succeeds (client bundle in `client/dist`).
 - [ ] `node --check` passes for every server file.

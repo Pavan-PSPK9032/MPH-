@@ -81,9 +81,13 @@ export function adminExtraRoutes(router) {
   }));
 
   router.patch('/admin/members/:id', protect, role('admin', 'editor'), asyncHandler(async (req, res) => {
-    const allowed = ['name', 'email', 'phone', 'address', 'status', 'photo', 'emergencyContact', 'notes'];
+    const allowed = ['name', 'email', 'phone', 'address', 'status', 'photo', 'emergencyContact', 'notes', 'role'];
     const update = {};
     for (const key of allowed) if (req.body[key] !== undefined) update[key] = typeof req.body[key] === 'string' ? clean(req.body[key], key === 'notes' ? 2000 : 300) : req.body[key];
+    // Member roles are limited: an account can never become staff here.
+    if (update.role && !['member', 'volunteer', 'leader'].includes(update.role)) {
+      return res.status(400).json({ message: 'Invalid member role' });
+    }
     if (req.body.birthday) {
       const date = new Date(req.body.birthday);
       if (!Number.isNaN(date.getTime())) update.birthday = date;

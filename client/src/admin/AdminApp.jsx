@@ -6,6 +6,7 @@ import Dashboard from './Dashboard';
 import ResourcePage from './ResourcePage';
 import UsersPage from './UsersPage';
 import ThemeStudio from './ThemeStudio';
+import ThemeManagerPage from './ThemeManagerPage';
 import SectionBuilder from './SectionBuilder';
 import SettingsPage from './SettingsPage';
 import MembersPage from './MembersPage';
@@ -46,6 +47,7 @@ export default function AdminApp() {
         <Route path="ai-tools" element={<AiToolsPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="themes" element={<ThemeStudio />} />
+        <Route path="theme-manager" element={<ThemeManagerPage />} />
         <Route path="section-builder" element={<SectionBuilder />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />

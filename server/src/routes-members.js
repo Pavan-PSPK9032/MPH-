@@ -1,9 +1,12 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+
+const jwtDecode = (token) => jwt.decode(token);
 import {
-  Member, Attendance, Registration, Donation, Event, Sermon, PrayerRequest, ReadingPlan
+  Member, Attendance, Registration, Donation, Event, Sermon, PrayerRequest, ReadingPlan, AuthSession
 } from './models/index.js';
-import { protectMember, signMemberToken, asyncHandler } from './middleware.js';
+import { protectMember, createMemberSession, asyncHandler } from './middleware.js';
 import { notify } from './utils.js';
 
 const DUMMY_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.7Q0jVNyM0Wl5Gf8V7v0G7lQZ2b4lY9a';
@@ -69,7 +72,7 @@ export function memberRoutes(router) {
       qrToken: crypto.randomBytes(24).toString('hex')
     });
     await notify('member', 'New member registered', `${member.name} (${member.email})`, '/admin/members');
-    res.status(201).json({ token: signMemberToken(member), member: safeMember(member) });
+    res.status(201).json({ token: await createMemberSession(member, req), member: safeMember(member) });
   }));
 
   /* ------------------------------- Login ------------------------------- */
@@ -83,10 +86,76 @@ export function memberRoutes(router) {
     }
     member.lastLogin = new Date();
     await member.save({ validateBeforeSave: false });
-    res.json({ token: signMemberToken(member), member: safeMember(member) });
+    res.json({ token: await createMemberSession(member, req), member: safeMember(member) });
   }));
 
-  router.post('/member/logout', (req, res) => res.json({ message: 'Signed out' }));
+  router.post('/member/logout', asyncHandler(async (req, res) => {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        if (decoded?.jti) await AuthSession.updateOne({ jti: decoded.jti }, { $set: { revokedAt: new Date() } });
+      } catch { /* an invalid token is already signed out */ }
+    }
+    res.json({ message: 'Signed out' });
+  }));
+
+  /* --------------------------- Google sign-in -------------------------- */
+  // The client receives a Google ID token from Google Identity Services. The
+  // server verifies it with Google before any account is created or linked.
+  router.get('/public/auth-config', (req, res) => {
+    const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    res.json({ googleClientId, googleEnabled: Boolean(googleClientId) });
+  });
+
+  router.post('/member/google', asyncHandler(async (req, res) => {
+    const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (!clientId) {
+      return res.status(503).json({ message: 'Google sign-in is not configured on this server yet.' });
+    }
+    const credential = String(req.body?.credential || '');
+    if (!credential || credential.length > 5000) return res.status(400).json({ message: 'Google credential is missing' });
+
+    let profile;
+    try {
+      const verify = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      if (!verify.ok) return res.status(401).json({ message: 'Google sign-in could not be verified. Please try again.' });
+      profile = await verify.json();
+    } catch {
+      return res.status(503).json({ message: 'Google is not reachable right now. Please use email sign-in.' });
+    }
+    const issuerOk = profile.iss === 'accounts.google.com' || profile.iss === 'https://accounts.google.com';
+    const email = String(profile.email || '').toLowerCase().trim();
+    if (profile.aud !== clientId || !issuerOk || !email || String(profile.email_verified) !== 'true') {
+      return res.status(401).json({ message: 'That Google account cannot be used for sign-in.' });
+    }
+    if (Number(profile.exp) * 1000 < Date.now()) return res.status(401).json({ message: 'Google sign-in expired. Please try again.' });
+
+    let member = await Member.findOne({ $or: [{ googleId: profile.sub }, { email }] }).select('+qrToken');
+    if (!member) {
+      member = await Member.create({
+        name: cleanText(profile.name || email.split('@')[0], 120),
+        email,
+        googleId: profile.sub,
+        authProvider: 'google',
+        photo: /^https:\/\//.test(profile.picture || '') ? profile.picture : '',
+        termsAcceptedAt: new Date(),
+        membershipNo: await nextMembershipNo(),
+        qrToken: crypto.randomBytes(24).toString('hex')
+      });
+      await notify('member', 'New member joined with Google', `${member.name} (${member.email})`, '/admin/members');
+    } else {
+      if (member.status !== 'active') return res.status(403).json({ message: 'This member account is not active.' });
+      // Link the Google identity to an existing email account instead of
+      // creating a duplicate. Password sign-in keeps working.
+      if (!member.googleId) member.googleId = profile.sub;
+      if (!member.photo && /^https:\/\//.test(profile.picture || '')) member.photo = profile.picture;
+      member.lastLogin = new Date();
+      await member.save({ validateBeforeSave: false });
+    }
+    res.json({ token: await createMemberSession(member, req, 'google'), member: safeMember(member) });
+  }));
 
   /* --------------------------- Password reset -------------------------- */
   router.post('/member/forgot', asyncHandler(async (req, res) => {

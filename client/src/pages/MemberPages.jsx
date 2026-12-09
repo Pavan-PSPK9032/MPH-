@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import Icon from '../components/Icon';
+import ThemePreview from '../components/ThemePreview';
 import { EmptyState, Spinner } from '../components/ui';
 import { formatDate, formatTime } from '../components/SectionRenderer';
 import { api } from '../lib/api';
+import { renderGoogleButton } from '../lib/google';
 import { useMember } from '../store/member';
+import { useTheme } from '../store/theme';
 import { useAuth } from '../store/auth';
 import { useToast } from '../store/toast';
 
@@ -15,27 +18,73 @@ const money = (amount, currency = 'usd') => {
 };
 
 /* ------------------------------- Sign in ------------------------------ */
+function GoogleSignIn({ clientId, onCredential }) {
+  const holder = useRef(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!clientId || !holder.current) return undefined;
+    let cancelled = false;
+    renderGoogleButton(holder.current, clientId, onCredential)
+      .then(() => !cancelled && setError(''))
+      .catch((err) => !cancelled && setError(err.message));
+    return () => { cancelled = true; };
+  }, [clientId, onCredential]);
+
+  return (
+    <div className="min-h-[44px]">
+      <div ref={holder} className="flex justify-center" />
+      {error && <p className="mt-2 text-center text-xs text-muted">{error}</p>}
+    </div>
+  );
+}
+
 export function MemberAuth() {
   const [mode, setMode] = useState('login');
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '' });
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '', terms: false, remember: true });
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState('');
   const login = useMember((s) => s.login);
   const register = useMember((s) => s.register);
+  const loginWithGoogle = useMember((s) => s.loginWithGoogle);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    api.get('/public/auth-config')
+      .then((cfg) => setGoogleClientId(cfg.googleEnabled ? cfg.googleClientId : ''))
+      .catch(() => setGoogleClientId(''));
+  }, []);
+
   const submit = async (e) => {
-    e.preventDefault(); setBusy(true); setMessage('');
+    e.preventDefault();
+    setBusy(true); setMessage(''); setError('');
     let ok = false;
-    if (mode === 'login') ok = await login(form.email, form.password);
-    else if (mode === 'register') ok = await register({ name: form.name, email: form.email, password: form.password, phone: form.phone });
-    else {
-      try { const res = await api.post('/member/forgot', { email: form.email }); setMessage(res.devToken ? `Reset link token (dev): ${res.devToken}` : res.message); }
-      catch (err) { setMessage(err.message); }
+    if (mode === 'login') {
+      ok = await login(form.email, form.password, form.remember);
+    } else if (mode === 'register') {
+      if (form.password !== form.confirm) { setBusy(false); setError('The two passwords do not match.'); return; }
+      if (!form.terms) { setBusy(false); setError('Please accept the terms to create an account.'); return; }
+      ok = await register({ name: form.name, email: form.email, password: form.password, phone: form.phone, termsAccepted: true }, form.remember);
+    } else {
+      try {
+        const res = await api.post('/member/forgot', { email: form.email });
+        setMessage(res.devToken ? `Development reset token: ${res.devToken}` : res.message);
+      } catch (err) { setError(err.message); }
     }
     setBusy(false);
     if (ok) navigate('/member');
-    else if (mode !== 'forgot') setMessage(useMember.getState().error);
+    else if (mode !== 'forgot') setError(useMember.getState().error);
+  };
+
+  const onGoogle = async (credential) => {
+    setError(''); setBusy(true);
+    const ok = await loginWithGoogle(credential, form.remember);
+    setBusy(false);
+    if (ok) navigate('/member');
+    else setError(useMember.getState().error);
   };
 
   return (
@@ -45,21 +94,44 @@ export function MemberAuth() {
         <div className="text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg"><Icon name="Users" size={26} /></span>
           <h1 className="mt-4 font-display text-4xl">{mode === 'login' ? 'Member sign in' : mode === 'register' ? 'Join the family' : 'Reset your password'}</h1>
-          <p className="mt-2 text-sm text-muted">{mode === 'login' ? 'Access your membership card, events and giving history.' : mode === 'register' ? 'Create your member account in a minute.' : 'We will send a reset link to your email.'}</p>
+          <p className="mt-2 text-sm text-muted">{mode === 'login' ? 'Access your membership card, events, giving and your own themes.' : mode === 'register' ? 'Create your member account in a minute.' : 'We will send a reset link to your email.'}</p>
         </div>
 
-        <form onSubmit={submit} className="card mt-8 space-y-4 p-7">
+        <form onSubmit={submit} className="card mt-8 space-y-4 p-7" noValidate>
+          {mode !== 'forgot' && googleClientId && (
+            <div>
+              <GoogleSignIn clientId={googleClientId} onCredential={onGoogle} />
+              <div className="my-4 flex items-center gap-3 text-[0.68rem] uppercase tracking-widest text-muted"><span className="h-px flex-1 bg-[color-mix(in_srgb,var(--muted)_25%,transparent)]" /> or use email <span className="h-px flex-1 bg-[color-mix(in_srgb,var(--muted)_25%,transparent)]" /></div>
+            </div>
+          )}
           {mode === 'register' && <label className="block"><span className="admin-label">Full name</span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="admin-input" autoComplete="name" /></label>}
           <label className="block"><span className="admin-label">Email</span><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="admin-input" autoComplete="email" /></label>
-          {mode === 'register' && <label className="block"><span className="admin-label">Phone</span><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="admin-input" autoComplete="tel" /></label>}
-          {mode !== 'forgot' && <label className="block"><span className="admin-label">Password</span><input required minLength={8} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="admin-input" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>}
+          {mode === 'register' && <label className="block"><span className="admin-label">Phone number</span><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="admin-input" autoComplete="tel" /></label>}
+          {mode !== 'forgot' && (
+            <label className="block"><span className="admin-label">Password</span>
+              <div className="relative">
+                <input required minLength={8} type={showPassword ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="admin-input pr-11" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-muted hover:text-ink" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <Icon name="EyeOff" size={16} /> : <Icon name="Eye" size={16} />}</button>
+              </div>
+            </label>
+          )}
+          {mode === 'register' && (
+            <>
+              <label className="block"><span className="admin-label">Confirm password</span><input required minLength={8} type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} className="admin-input" autoComplete="new-password" /></label>
+              <label className="flex items-start gap-2 text-xs text-muted"><input required type="checkbox" checked={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.checked })} className="mt-0.5" /> <span>I accept the church privacy notice and the terms of use for my member account.</span></label>
+            </>
+          )}
+          {mode === 'login' && (
+            <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={form.remember} onChange={(e) => setForm({ ...form, remember: e.target.checked })} /> Keep me signed in on this device</label>
+          )}
+          {error && <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-600">{error}</p>}
           {message && <p className="rounded-lg bg-[color-mix(in_srgb,var(--secondary)_55%,transparent)] p-3 text-sm text-muted">{message}</p>}
           <button disabled={busy} className="btn btn-primary w-full">{busy ? <Spinner size={16} /> : <>{mode === 'login' ? 'Sign in' : mode === 'register' ? 'Create account' : 'Send reset link'} <Icon name="ArrowRight" size={16} /></>}</button>
           <div className="flex items-center justify-between text-xs">
-            <button type="button" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setMessage(''); }} className="text-primary hover:underline">
+            <button type="button" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(''); setMessage(''); }} className="text-primary hover:underline">
               {mode === 'register' ? 'I already have an account' : mode === 'forgot' ? 'Back to sign in' : 'Create an account'}
             </button>
-            {mode === 'login' && <button type="button" onClick={() => { setMode('forgot'); setMessage(''); }} className="text-muted hover:text-ink">Forgot password?</button>}
+            {mode === 'login' && <button type="button" onClick={() => { setMode('forgot'); setError(''); }} className="text-muted hover:text-ink">Forgot password?</button>}
           </div>
         </form>
         <p className="mt-6 text-center text-xs text-muted">Church staff? <Link to="/admin" className="text-primary underline">Open the admin portal</Link></p>
@@ -113,6 +185,7 @@ const TABS = [
   { id: 'attendance', label: 'Attendance', icon: 'CheckCircle2' },
   { id: 'giving', label: 'Giving', icon: 'Gift' },
   { id: 'prayer', label: 'Prayer', icon: 'HandHeart' },
+  { id: 'theme', label: 'Theme Studio', icon: 'Palette' },
   { id: 'profile', label: 'Profile', icon: 'Settings' }
 ];
 
@@ -128,11 +201,22 @@ export function MemberDashboard() {
   const [prayerPrivate, setPrayerPrivate] = useState(true);
   const [profile, setProfile] = useState(null);
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
+  const [studio, setStudio] = useState(null);
+  const [introEnabled, setIntroEnabled] = useState(true);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const photoInput = useRef(null);
+  const applySiteTheme = useTheme((s) => s.apply);
+  const activeTheme = useTheme((s) => s.active);
+  const resetSiteTheme = useTheme((s) => s.reset);
   const push = useToast((s) => s.push);
   const navigate = useNavigate();
 
   const load = () => {
-    api.get('/member/dashboard').then(setData).catch((err) => setError(err.message));
+    api.get('/member/dashboard').then(setData).catch((err) => {
+      // An expired stored session must return to the sign-in form.
+      if (err.status === 401) { logout(); return; }
+      setError(err.message);
+    });
     api.get('/member/card').then(setCard).catch(() => {});
   };
   useEffect(() => { if (token) load(); }, [token]);
@@ -140,6 +224,10 @@ export function MemberDashboard() {
   useEffect(() => {
     if (tab !== 'prayer' || !token) return;
     api.get('/member/prayer-requests').then((r) => setPrayers(r.data)).catch(() => {});
+  }, [tab, token]);
+  useEffect(() => {
+    if (tab !== 'theme' || !token) return;
+    api.get('/member/theme-studio').then((r) => { setStudio(r); setIntroEnabled(r.introEnabled !== false); }).catch(() => {});
   }, [tab, token]);
 
   const registeredIds = useMemo(() => new Set((data?.registrations || []).filter((r) => r.status !== 'cancelled').map((r) => r.event?._id)), [data]);
@@ -185,7 +273,25 @@ export function MemberDashboard() {
     } catch (err) { push(err.message, 'error'); }
   };
 
-  const signOut = () => { logout(); push('Signed out'); navigate('/'); };
+  const signOut = async () => { await logout(); push('Signed out'); navigate('/'); };
+
+  const toggleIntro = async (value) => {
+    setIntroEnabled(value);
+    try { await api.patch('/member/preferences', { introEnabled: value }); push(value ? 'Intro will play on your next visit' : 'Intro turned off for your account'); }
+    catch (err) { setIntroEnabled(!value); push(err.message, 'error'); }
+  };
+
+  const uploadPhoto = async (file) => {
+    if (!file) return;
+    setPhotoBusy(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await api.post('/member/photo', form);
+      setMember({ ...member, photo: res.photo });
+      push('Profile picture updated');
+    } catch (err) { push(err.message, 'error'); } finally { setPhotoBusy(false); }
+  };
 
   if (error) return <div className="mx-auto max-w-3xl px-5 py-24"><EmptyState title="Could not load your dashboard" message={error} icon="Users" action={<button onClick={load} className="btn btn-primary">Try again</button>} /></div>;
   if (!data) return <div className="flex min-h-[70vh] items-center justify-center"><Spinner size={30} /></div>;
@@ -290,10 +396,55 @@ export function MemberDashboard() {
               </div>
             )}
 
+            {tab === 'theme' && (
+              <div className="space-y-5">
+                <div className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div><h2 className="font-display text-xl">Theme Studio</h2><p className="mt-1 text-sm text-muted">Choose from designed themes, or build and import your own look.</p></div>
+                  <Link to="/theme-studio" className="btn btn-primary"><Icon name="Palette" size={16} /> Open Theme Studio</Link>
+                </div>
+                <div className="card p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <div><h3 className="font-display text-lg">Your active theme</h3><p className="text-xs text-muted">{activeTheme ? activeTheme.name : 'Website default'}</p></div>
+                    {activeTheme && <button onClick={async () => { await resetSiteTheme(); push('Default theme restored'); }} className="btn btn-ghost !px-3 !py-2 text-xs">Reset</button>}
+                  </div>
+                  <div className="mt-4 max-w-sm"><ThemePreview theme={activeTheme || { tokens: undefined }} compact /></div>
+                </div>
+                <div className="card p-6">
+                  <h3 className="font-display text-lg">Saved themes</h3>
+                  {(studio?.saved?.length || studio?.favourites?.length) ? (
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {[...(studio.saved || []), ...(studio.favourites || [])].filter((t, i, all) => all.findIndex((x) => x._id === t._id) === i).map((t) => (
+                        <div key={t._id} className="flex items-center gap-3 rounded-xl border border-[color-mix(in_srgb,var(--muted)_18%,transparent)] p-3">
+                          <div className="w-24"><ThemePreview theme={t} compact /></div>
+                          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{t.name}</p><p className="text-[0.7rem] capitalize text-muted">{t.category}</p>
+                            <button onClick={() => applySiteTheme(t).then(() => push(`${t.name} applied`))} className="mt-1 text-xs text-primary hover:underline">Apply</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="mt-3 text-sm text-muted">No saved themes yet. Save one in the Theme Studio.</p>}
+                </div>
+                <div className="card flex items-center justify-between gap-4 p-6">
+                  <div><h3 className="font-display text-lg">Intro animation</h3><p className="text-xs text-muted">Play the splash intro when you visit the website.</p></div>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={introEnabled} onChange={(e) => toggleIntro(e.target.checked)} /> Enabled</label>
+                </div>
+              </div>
+            )}
+
             {tab === 'profile' && profile && (
               <div className="grid gap-5 lg:grid-cols-2">
                 <form onSubmit={saveProfile} className="card space-y-4 p-6">
                   <h2 className="font-display text-xl">Your details</h2>
+                  <div className="flex items-center gap-4">
+                    <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
+                      {member?.photo ? <img src={member.photo} alt="Profile" className="h-full w-full object-cover" /> : <Icon name="User" size={26} />}
+                    </span>
+                    <div>
+                      <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(e) => uploadPhoto(e.target.files?.[0])} />
+                      <button type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy} className="btn btn-ghost !px-3 !py-2 text-xs">{photoBusy ? <Spinner size={14} /> : <Icon name="Upload" size={14} />} Change picture</button>
+                      <p className="mt-1 text-[0.68rem] text-muted">JPG, PNG or WebP. Stored in the church media library.</p>
+                    </div>
+                  </div>
                   <label className="block"><span className="admin-label">Full name</span><input required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="admin-input" /></label>
                   <label className="block"><span className="admin-label">Phone</span><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="admin-input" /></label>
                   <label className="block"><span className="admin-label">Address</span><input value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} className="admin-input" /></label>

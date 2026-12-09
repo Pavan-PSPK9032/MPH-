@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { useToast } from '../store/toast';
 import { useAuth } from '../store/auth';
 
-const emptyForm = { name: '', email: '', password: '', phone: '', address: '', birthday: '', status: 'active', emergencyContact: '', notes: '' };
+const emptyForm = { name: '', email: '', password: '', phone: '', address: '', birthday: '', status: 'active', role: 'member', emergencyContact: '', notes: '' };
 
 export default function MembersPage() {
   const [items, setItems] = useState([]);
@@ -138,6 +138,7 @@ export default function MembersPage() {
           <label><span className="admin-label">Phone</span><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="admin-input" /></label>
           <label><span className="admin-label">Birthday</span><input type="date" value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} className="admin-input" /></label>
           <label><span className="admin-label">Status</span><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="admin-input"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+          <label><span className="admin-label">Member role</span><select value={form.role || 'member'} onChange={(e) => setForm({ ...form, role: e.target.value })} className="admin-input"><option value="member">Member</option><option value="volunteer">Volunteer</option><option value="leader">Ministry leader</option></select></label>
           <label className="sm:col-span-2"><span className="admin-label">Address</span><input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="admin-input" /></label>
           <label className="sm:col-span-2"><span className="admin-label">Emergency contact</span><input value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} className="admin-input" /></label>
           <label className="sm:col-span-2"><span className="admin-label">Private notes</span><textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="admin-input" /></label>

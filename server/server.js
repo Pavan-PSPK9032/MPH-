@@ -13,6 +13,7 @@ import { adminCrud, publicCrud } from './src/crud.js';
 import { authRoutes } from './src/routes-auth.js';
 import { extraRoutes } from './src/routes-extra.js';
 import { memberRoutes } from './src/routes-members.js';
+import { themeRoutes } from './src/routes-themes.js';
 import { donationRoutes } from './src/routes-donations.js';
 import { adminExtraRoutes, publicAiRoutes } from './src/routes-admin.js';
 import { uploadRoutes, uploadDir } from './src/upload.js';
@@ -91,9 +92,17 @@ const attemptLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many attempts. Please try again later.' }
 });
-for (const path of ['/member/login', '/member/register', '/member/forgot', '/member/reset']) {
+for (const path of ['/member/login', '/member/register', '/member/forgot', '/member/reset', '/member/google']) {
   app.use(`/api${path}`, attemptLimiter);
 }
+
+app.use('/api/member/themes', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many theme changes. Please slow down.' }
+}));
 
 app.use('/api/public/donations', rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -152,6 +161,7 @@ extraRoutes(api);
 adminExtraRoutes(api);
 publicAiRoutes(api);
 memberRoutes(api);
+themeRoutes(api);
 donationRoutes(api);
 adminCrud(api);
 publicCrud(api);
@@ -173,7 +183,7 @@ app.get('/sitemap.xml', asyncHandler(async (req, res) => {
     Page.find({ published: true }).select('slug').limit(1000).lean()
   ]);
   const paths = [
-    '/', '/about', '/services', '/events', '/sermons', '/ministries', '/gallery', '/prayer', '/donations', '/contact', '/bible', '/member',
+    '/', '/about', '/services', '/events', '/sermons', '/ministries', '/gallery', '/prayer', '/donations', '/contact', '/bible', '/member', '/theme-studio',
     ...events.filter((d) => d.slug).map((d) => `/events/${d.slug}`),
     ...sermons.filter((d) => d.slug).map((d) => `/sermons/${d.slug}`),
     ...pages.filter((d) => d.slug).map((d) => `/pages/${d.slug}`)

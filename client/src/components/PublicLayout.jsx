@@ -14,7 +14,8 @@ const NAV = [
   { label: 'Ministries', to: '/ministries' },
   { label: 'Gallery', to: '/gallery' },
   { label: 'Give', to: '/donations' },
-  { label: 'Contact', to: '/contact' }
+  { label: 'Contact', to: '/contact' },
+  { label: 'Theme Studio', to: '/theme-studio' }
 ];
 
 function Logo({ compact = false }) {
@@ -88,7 +89,7 @@ function SearchOverlay({ open, onClose }) {
 }
 
 export default function PublicLayout() {
-  const { settings, theme, socialLinks, menuPages, dailyVerse, mode, toggleMode } = useSite();
+  const { settings, socialLinks, menuPages, dailyVerse } = useSite();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -109,12 +110,13 @@ export default function PublicLayout() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <header className={`fixed inset-x-0 top-0 z-[100] transition-all duration-500 ${scrolled ? 'py-2' : 'py-4'}`}>
+      <header className={`site-header fixed inset-x-0 top-0 z-[100] transition-all duration-500 ${scrolled ? 'py-2' : 'py-4'}`}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className={`flex items-center justify-between gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ${scrolled ? 'glass shadow-xl shadow-black/5' : 'bg-transparent'}`}>
+          <div className={`flex items-center justify-between gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ${scrolled ? 'shadow-xl shadow-black/5' : 'bg-transparent'}`}
+            style={scrolled ? { background: 'color-mix(in srgb, var(--header-bg) 88%, transparent)', backdropFilter: 'blur(18px)' } : undefined}>
             <Logo />
             <nav className="hidden items-center gap-0.5 xl:flex">
-              {links.slice(0, 9).map((item) => (
+              {links.slice(0, 10).map((item) => (
                 <NavLink key={item.to} to={item.to} className={({ isActive }) => `rounded-full px-3 py-2 text-[0.82rem] font-medium transition ${isActive ? 'text-primary' : 'text-muted hover:text-ink'}`}>
                   {item.label}
                 </NavLink>
@@ -122,9 +124,9 @@ export default function PublicLayout() {
             </nav>
             <div className="flex items-center gap-1.5">
               <button onClick={() => setSearchOpen(true)} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Search"><Icon name="Search" size={19} /></button>
-              <button onClick={toggleMode} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Toggle theme">
-                <Icon name={mode === 'dark' || (!mode && theme?.style?.mode === 'dark') ? 'Sun' : 'Moon'} size={19} />
-              </button>
+              <Link to="/theme-studio" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Theme Studio" title="Theme Studio">
+                <Icon name="Palette" size={19} />
+              </Link>
               <Link to="/member" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Member portal" title="Member portal"><Icon name="Users" size={19} /></Link>
               <div className="hidden sm:block"><Link to="/prayer" className="btn btn-primary !px-4 !py-2.5 text-xs"><Icon name="Heart" size={15} /> Pray With Us</Link></div>
               <button onClick={() => setMenuOpen((v) => !v)} className="rounded-full p-2.5 text-ink xl:hidden" aria-label="Menu">
@@ -155,7 +157,7 @@ export default function PublicLayout() {
 
       <main><Outlet /></main>
 
-      <footer className="relative overflow-hidden bg-[#0c1020] text-white/80">
+      <footer className="site-footer relative overflow-hidden">
         <div className="ornament -left-24 top-0 h-72 w-72 bg-primary/40" />
         <div className="relative mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20">
           <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
@@ -198,7 +200,11 @@ export default function PublicLayout() {
           </div>
           <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
             <p>© {new Date().getFullYear()} {settings.churchName}. All rights reserved.</p>
-            <Link to="/admin" className="transition hover:text-amber-200">Website preview & admin</Link>
+            <div className="flex items-center gap-4">
+              <button onClick={() => window.dispatchEvent(new Event('gcc:replay-intro'))} className="transition hover:opacity-80">Replay intro</button>
+              <Link to="/theme-studio" className="transition hover:opacity-80">Theme Studio</Link>
+              <Link to="/admin" className="transition hover:opacity-80">Website preview & admin</Link>
+            </div>
           </div>
         </div>
       </footer>

@@ -74,9 +74,9 @@ Settings.getSite = async () => {
 
 /* ------------------------------ Themes ----------------------------- */
 const themeSchema = new Schema({
-  name: { type: String, required: true, trim: true },
+  name: { type: String, required: true, trim: true, maxlength: 80 },
   slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  description: String,
+  description: { type: String, default: '', maxlength: 300 },
   colors: {
     primary: String, secondary: String, accent: String, background: String,
     surface: String, text: String, muted: String, button: String
@@ -86,13 +86,77 @@ const themeSchema = new Schema({
     header: String, footer: String, card: String, radius: Number, hero: String,
     navbar: String, animation: String, mode: String
   },
+  // Complete design tokens used by the public Theme Studio. The legacy colour
+  // fields above stay so the existing admin editor keeps working.
+  tokens: { type: Schema.Types.Mixed, default: {} },
+  palette: { type: [String], default: [] },
+  previewImage: { type: String, default: '' },
+  backgroundImage: { type: String, default: '' },
+  owner: { type: Schema.Types.ObjectId, ref: 'Member', index: true },
+  visibility: { type: String, enum: ['global', 'private'], default: 'private' },
+  category: { type: String, enum: ['classic', 'light', 'dark', 'seasonal', 'community'], default: 'classic' },
+  season: { type: String, default: '', maxlength: 40 },
+  source: { type: String, enum: ['preset', 'custom', 'import'], default: 'custom' },
+  published: { type: Boolean, default: false },
   active: { type: Boolean, default: false },
   custom: { type: Boolean, default: true },
   preset: { type: Boolean, default: false },
   order: { type: Number, default: 0 }
 }, { timestamps: true });
+themeSchema.index({ visibility: 1, published: 1, order: 1 });
+themeSchema.index({ owner: 1, updatedAt: -1 });
 
 export const Theme = models.Theme || model('Theme', themeSchema);
+
+/* --------------------------- Theme assets -------------------------- */
+const themeAssetSchema = new Schema({
+  theme: { type: Schema.Types.ObjectId, ref: 'Theme' },
+  owner: { type: Schema.Types.ObjectId, ref: 'Member' },
+  url: { type: String, required: true },
+  publicId: { type: String, default: '' },
+  kind: { type: String, enum: ['preview', 'background', 'import'], default: 'preview' },
+  mime: String,
+  bytes: Number
+}, { timestamps: true });
+themeAssetSchema.index({ owner: 1, createdAt: -1 });
+export const ThemeAsset = models.ThemeAsset || model('ThemeAsset', themeAssetSchema);
+
+/* -------------------------- Splash screen -------------------------- */
+const splashSchema = new Schema({
+  key: { type: String, default: 'site', unique: true },
+  enabled: { type: Boolean, default: true },
+  mediaUrl: { type: String, default: '' },
+  mediaType: { type: String, enum: ['image', 'gif', 'video', 'none'], default: 'none' },
+  poster: { type: String, default: '' },
+  title: { type: String, default: '', maxlength: 120 },
+  subtitle: { type: String, default: '', maxlength: 200 },
+  durationMs: { type: Number, default: 4200, min: 1000, max: 20000 },
+  skippable: { type: Boolean, default: true },
+  showOncePerSession: { type: Boolean, default: true },
+  allowReplay: { type: Boolean, default: true },
+  updatedBy: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+
+export const SplashScreen = models.SplashScreen || model('SplashScreen', splashSchema);
+SplashScreen.getSite = async () => {
+  const existing = await SplashScreen.findOne({ key: 'site' }).lean();
+  if (existing) return existing;
+  const created = await SplashScreen.create({ key: 'site' });
+  return created.toObject();
+};
+
+/* ---------------------- Authentication sessions -------------------- */
+const sessionSchema = new Schema({
+  jti: { type: String, required: true, unique: true },
+  member: { type: Schema.Types.ObjectId, ref: 'Member', index: true },
+  method: { type: String, enum: ['password', 'google'], default: 'password' },
+  userAgent: { type: String, default: '' },
+  ip: { type: String, default: '' },
+  expiresAt: { type: Date, required: true },
+  revokedAt: { type: Date, default: null }
+}, { timestamps: true });
+sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+export const AuthSession = models.AuthSession || model('AuthSession', sessionSchema);
 
 /* ------------------------------ Events ----------------------------- */
 const eventSchema = new Schema({
@@ -365,11 +429,25 @@ export const Media = models.Media || model('Media', mediaSchema);
 const memberSchema = new Schema({
   name: { type: String, required: true, trim: true, maxlength: 120 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, validate: validator.isEmail },
-  password: { type: String, required: true, select: false },
+  // Optional for Google-only accounts; password sign-in still requires a hash.
+  password: { type: String, select: false },
+  googleId: { type: String, default: '', index: true },
+  authProvider: { type: String, enum: ['password', 'google'], default: 'password' },
+  photo: { type: String, default: '' },
+  // Account role. Members can never promote themselves to staff.
+  role: { type: String, enum: ['member', 'volunteer', 'leader'], default: 'member' },
+  termsAcceptedAt: Date,
+  preferences: {
+    // Active theme is stored as a full snapshot so presets need no database row.
+    activeTheme: { type: Schema.Types.Mixed, default: null },
+    savedThemes: [{ type: Schema.Types.ObjectId, ref: 'Theme' }],
+    favouriteThemes: [{ type: Schema.Types.ObjectId, ref: 'Theme' }],
+    recentThemes: [{ slug: String, name: String, appliedAt: Date }],
+    introEnabled: { type: Boolean, default: true }
+  },
   phone: { type: String, default: '', maxlength: 40 },
   address: { type: String, default: '', maxlength: 300 },
   birthday: Date,
-  photo: { type: String, default: '' },
   membershipNo: { type: String, unique: true, trim: true },
   qrToken: { type: String, unique: true, select: false },
   status: { type: String, enum: ['active', 'inactive'], default: 'active' },
@@ -499,3 +577,5 @@ export const RESOURCE_MODELS = {
   messages: Message, sections: Section, themes: Theme, socialLinks: SocialLink,
   notifications: Notification, volunteers: Volunteer, readingPlans: ReadingPlan
 };
+
+export const MEMBER_ROLES = ['member', 'volunteer', 'leader'];

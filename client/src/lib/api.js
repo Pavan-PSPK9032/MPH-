@@ -14,8 +14,23 @@ export const apiOrigin = API_BASE;
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token) => token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
-export const getMemberToken = () => localStorage.getItem(MEMBER_TOKEN_KEY);
-export const setMemberToken = (token) => token ? localStorage.setItem(MEMBER_TOKEN_KEY, token) : localStorage.removeItem(MEMBER_TOKEN_KEY);
+// "Remember me" keeps the member session in localStorage; otherwise it lives
+// in sessionStorage and ends when the browser closes.
+export const getMemberToken = () => sessionStorage.getItem(MEMBER_TOKEN_KEY) || localStorage.getItem(MEMBER_TOKEN_KEY);
+export const setMemberToken = (token, remember = true) => {
+  if (!token) {
+    localStorage.removeItem(MEMBER_TOKEN_KEY);
+    sessionStorage.removeItem(MEMBER_TOKEN_KEY);
+    return;
+  }
+  if (remember) {
+    localStorage.setItem(MEMBER_TOKEN_KEY, token);
+    sessionStorage.removeItem(MEMBER_TOKEN_KEY);
+  } else {
+    sessionStorage.setItem(MEMBER_TOKEN_KEY, token);
+    localStorage.removeItem(MEMBER_TOKEN_KEY);
+  }
+};
 
 // Member routes use the member token, staff routes use the admin token.
 const tokenFor = (path) => (/^\/member\//.test(path) ? getMemberToken() : getToken());
