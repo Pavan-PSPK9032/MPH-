@@ -121,12 +121,20 @@ const healthHandler = (req, res) => {
     environment: process.env.NODE_ENV || 'development',
     uptime: Math.round(process.uptime()),
     db: { ...dbStatus(), connected },
+    hint: connected ? undefined : 'Check MONGODB_URI and the Atlas Network Access IP allowlist.',
     time: new Date().toISOString()
   });
 };
 
 app.get('/api/health', healthHandler);
 app.get('/api/public/health', healthHandler);
+
+// Liveness only: the process is up even while the database is unreachable.
+// Use this as the Render health check so a database problem does not make
+// Render restart the service in a loop.
+app.get('/api/health/live', (req, res) => {
+  res.status(200).json({ ok: true, service: 'grace-church-api', uptime: Math.round(process.uptime()) });
+});
 
 // Every other API route needs the database. Fail with a clear message instead
 // of hanging or leaking connection details.
@@ -199,12 +207,24 @@ const server = app.listen(port, '0.0.0.0', () => {
   console.log(`[api] listening on port ${port} (${process.env.NODE_ENV || 'development'})`);
 });
 
-connectDB()
-  .then(() => console.log('[api] database ready'))
-  .catch((err) => {
-    console.error('[db] FATAL: could not connect to MongoDB:', err.message);
-    console.error('[db] The API is running but database routes return 503 until MongoDB is reachable.');
-  });
+// Keep trying in the background. A cold start or a database that is briefly
+// unreachable must not leave the API returning 503 until the next deploy.
+async function connectWithRetry() {
+  let delay = 5000;
+  for (;;) {
+    try {
+      await connectDB();
+      console.log('[api] database ready');
+      return;
+    } catch (err) {
+      console.error('[db] could not connect to MongoDB:', err.message);
+      console.error(`[db] database routes return 503 — retrying in ${Math.round(delay / 1000)}s`);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      delay = Math.min(delay * 2, 60000);
+    }
+  }
+}
+connectWithRetry();
 
 let shuttingDown = false;
 async function shutdown(signal) {

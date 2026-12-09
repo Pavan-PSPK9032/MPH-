@@ -9,6 +9,13 @@ const root = path.resolve(here, '..');
 
 let localProcess;
 let listenersAttached = false;
+let lastError = null;
+
+// Keep the reason for a failed connection available to /api/health so a
+// deployment problem can be seen from the browser. Never leak the URI.
+const cleanError = (err) => String(err?.message || err || 'unknown error')
+  .replace(/mongodb(\+srv)?:\/\/[^\s"']+/gi, 'mongodb://***')
+  .slice(0, 300);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isProduction = () => process.env.NODE_ENV === 'production';
@@ -44,11 +51,14 @@ function attachListeners() {
 
 export const isDbConnected = () => mongoose.connection.readyState === 1;
 
+export const dbLastError = () => lastError;
+
 export function dbStatus() {
   return {
     state: mongoose.connection.readyState,
     name: mongoose.connection.name || null,
-    host: mongoose.connection.host || null
+    host: mongoose.connection.host || null,
+    error: isDbConnected() ? null : lastError
   };
 }
 
@@ -67,11 +77,13 @@ export async function connectDB() {
 
   if (production) {
     if (!configuredUri) {
+      lastError = 'MONGODB_URI is not set on this server.';
       throw new Error(
         'MONGODB_URI is not set. Production requires a MongoDB Atlas connection string; the local database fallback is disabled.'
       );
     }
     if (/^mongodb(\+srv)?:\/\/(localhost|127\.0\.0\.1)/i.test(configuredUri)) {
+      lastError = 'MONGODB_URI points at a local database, which production does not allow.';
       throw new Error(
         'MONGODB_URI points at a local MongoDB instance. Production must use MongoDB Atlas.'
       );
@@ -89,11 +101,12 @@ export async function connectDB() {
       await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000, maxPoolSize: 10 });
     }
     console.log('[db] connected to local MongoDB (server/.data)');
+    lastError = null;
     return mongoose.connection;
   }
 
   const attempts = production ? 5 : 1;
-  let lastError;
+  let lastFailure;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       await mongoose.connect(uri, {
@@ -102,14 +115,16 @@ export async function connectDB() {
         retryWrites: true
       });
       console.log(`[db] connected to ${production ? 'MongoDB Atlas' : 'configured MongoDB'} (${mongoose.connection.name})`);
+      lastError = null;
       return mongoose.connection;
     } catch (err) {
-      lastError = err;
+      lastFailure = err;
+      lastError = cleanError(err);
       console.error(`[db] connection attempt ${attempt}/${attempts} failed: ${err.message}`);
       if (attempt < attempts) await sleep(3000 * attempt);
     }
   }
-  throw lastError;
+  throw lastFailure;
 }
 
 export async function closeDB() {

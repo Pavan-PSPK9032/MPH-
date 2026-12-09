@@ -168,7 +168,7 @@ The root `render.yaml` provisions the API:
 
 - Build command: `npm ci && npm run build`
 - Start command: `npm start`
-- Health check: `/api/health`
+- Health check: `/api/health/live` (liveness); `/api/health` reports database state
 - Secrets are marked `sync: false`; add them in the Render dashboard or connect them from a secret file.
 
 After the first deploy, copy the generated `https://...onrender.com` URL.
@@ -258,7 +258,7 @@ Create the service from `render.yaml` (Blueprint) or manually with:
 | Root Directory | `server` |
 | Build Command | `npm install` (or `npm ci`) |
 | Start Command | `npm start` |
-| Health Check Path | `/api/health` |
+| Health Check Path | `/api/health/live` |
 
 `server/package.json` production scripts: `start` → `node server.js`, `seed` → `node scripts/seed.js`, `create-admin` → `node scripts/create-admin.js`. The server listens on `process.env.PORT` and binds `0.0.0.0`.
 
@@ -292,6 +292,17 @@ Set these environment variables on Render:
 CORS is an explicit allowlist (`CORS_ORIGIN`, comma separated, `*` wildcards supported); unlisted origins receive `403`. Requests without an `Origin` header (health checks, server-to-server) are allowed. Credentials are disabled because authentication uses `Authorization: Bearer` tokens.
 
 Endpoints: `GET /api/health` returns `200` with database state when connected, `503` otherwise; unmatched `/api/*` routes return JSON `404`; all errors go through one handler that never exposes stack traces or credentials in production.
+
+#### The API returns 503 "The database is unavailable"
+
+This means the server is running but cannot reach MongoDB. Open `/api/health` in a browser. The `db` object shows the connection state and the last error, for example `Server selection timed out`. Check in this order:
+
+1. **Atlas IP allowlist.** In MongoDB Atlas open **Network Access → Add IP Address → Allow access from anywhere (`0.0.0.0/0`)**. Render's outbound addresses change, so a fixed IP entry stops working after a deploy. A blocked address gives `Could not connect to any servers in your MongoDB Atlas cluster`.
+2. **`MONGODB_URI` on Render.** It must be the full `mongodb+srv://user:password@cluster/...` string, with no quotes or spaces. If the variable is missing, health shows `MONGODB_URI is not set on this server.`
+3. **Database name in the URI.** Without a name after the host (`...mongodb.net/?retryWrites=true`) MongoDB uses a database called `test`. Use `...mongodb.net/grace_church?retryWrites=true` for a clear name.
+4. **Cluster paused or deleted.** Free Atlas clusters pause when idle; open Atlas and resume the cluster.
+
+The server keeps retrying in the background with backoff, so it recovers without a new deploy once the allowlist or URI is correct. Do not use `/api/health` as the Render health check path — a database outage would make Render restart the service in a loop. Use `/api/health/live`, which returns `200` while the process is up.
 
 ### 4. Frontend on Vercel
 
