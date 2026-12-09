@@ -5,6 +5,7 @@ import Icon from './Icon';
 import { Reveal, EmptyState, Spinner } from './ui';
 import { useSite } from '../context/SiteContext';
 import { api } from '../lib/api';
+import { fallbackOnError } from '../lib/media';
 
 const cache = new Map();
 export function usePublicList(resource, params = 'limit=6') {
@@ -45,13 +46,14 @@ export function HeroSection({ section }) {
     { label: 'Join Us', href: '#services', variant: 'primary' },
     { label: 'Upcoming Events', href: '/events', variant: 'outline' },
     { label: 'Watch Sermons', href: '/sermons', variant: 'outline' },
+    { label: 'Give Online', href: '/donations', variant: 'ghost' },
     { label: 'Contact Us', href: '/contact', variant: 'ghost' }
   ];
   const internal = (href) => href?.startsWith('#') || href?.startsWith('/');
   return (
     <section className="relative flex min-h-[100svh] items-center overflow-hidden">
       {video ? <video src={video} autoPlay muted loop playsInline poster={image} className="absolute inset-0 h-full w-full object-cover" /> :
-        image ? <motion.img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" initial={{ scale: 1.1 }} animate={{ scale: 1 }} transition={{ duration: 8, ease: 'easeOut' }} /> : null}
+        image ? <motion.img src={image} alt="" onError={fallbackOnError} className="absolute inset-0 h-full w-full object-cover" initial={{ scale: 1.1 }} animate={{ scale: 1 }} transition={{ duration: 8, ease: 'easeOut' }} /> : null}
       <div className="hero-overlay absolute inset-0" />
       <div className="ornament -right-40 top-1/4 h-96 w-96 bg-amber-300/25" />
       <div className="relative mx-auto w-full max-w-5xl px-5 py-32 text-center text-white sm:px-8">

@@ -7,13 +7,19 @@ A complete database-driven church website with a cinematic public experience and
 ### Public website
 - Cinematic intro with skip control and admin-configurable text, media, duration and enable/disable.
 - Dynamic homepage sections: hero, about, services, events, sermons, ministries, gallery, Bible verse, prayer, contact, testimonials, pastors, calls to action, custom text/image/video.
-- Dedicated pages for About, Events, Sermons, Ministries, Gallery, Prayer, Contact and custom database-driven pages.
-- Event and sermon detail routes with SEO-friendly slugs.
+- Dedicated pages for About, Services, Events, Sermons, Ministries, Gallery, Prayer, Giving, Bible Assistant, Contact and custom database-driven pages.
+- Event and sermon detail routes with SEO-friendly slugs; upcoming and past event views.
+- Online giving with server-verified card payments (Stripe), bank-transfer pledges, reference tracking and PDF receipts for verified gifts.
+- Member portal: registration, sign in, profile, digital membership card with QR code, attendance history, event registration and giving history.
+- QR attendance check-in page for welcome teams, plus manual attendance in the admin.
+- Digital Bible reading planner with member progress tracking (admin-managed reading days).
 - Global search, gallery lightbox, sermon video embeds, prayer request and contact forms.
 - Light/dark themes, responsive layouts, animated transitions, skeleton loading and empty states.
 
 ### Admin CMS
-- Secure JWT login, bcrypt password hashing, protected API routes and role-based permissions (`admin`, `editor`, `viewer`).
+- Secure staff JWT login, bcrypt password hashing, protected API routes and role-based permissions (`admin`, `editor`, `viewer`). Member accounts are a separate login with their own token and cannot reach staff routes.
+- Member management, attendance (manual and QR), donations with verification and receipts, volunteers, ministry reports and AI tools.
+- Reports with Excel-compatible CSV exports and a printable PDF summary built from real data only.
 - Universal **+ Add** workflow on every content list, with validation, edit, view, publish/unpublish, preview, search, filters, pagination and delete confirmation.
 - Manage events, announcements, sermons, ministries, albums, gallery, services, verses, pastors, pages, testimonials, prayer requests, contact messages, homepage sections, social links, notifications, themes and users.
 - Image/video uploads via Cloudinary (required in production); local development falls back to `server/uploads`.
@@ -275,6 +281,13 @@ Set these environment variables on Render:
 | `SMTP_*`, `MAIL_FROM` | no | password-reset and reply emails |
 | `ADMIN_EMAIL` | yes | initial admin address |
 | `ADMIN_SETUP_TOKEN` | no | enables one-time `/api/auth/setup` |
+| `MEMBER_JWT_EXPIRES_IN` | no | member session length, default `30d` |
+| `DONATION_CURRENCY` | no | giving currency, default `usd` |
+| `STRIPE_SECRET_KEY` | no | enables card giving; payments are verified on the server |
+| `AI_API_KEY` | no | enables the Bible assistant, summaries and transcription |
+| `AI_BASE_URL`, `AI_MODEL`, `AI_TRANSCRIBE_MODEL` | no | OpenAI-compatible AI endpoint and models |
+| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `ADMIN_WHATSAPP` | no | WhatsApp Cloud API alerts to the church office |
+| `YOUTUBE_CHANNEL_ID` or `YOUTUBE_VIDEO_ID` | no | live service embed on the Services page |
 
 CORS is an explicit allowlist (`CORS_ORIGIN`, comma separated, `*` wildcards supported); unlisted origins receive `403`. Requests without an `Origin` header (health checks, server-to-server) are allowed. Credentials are disabled because authentication uses `Authorization: Bearer` tokens.
 
@@ -331,7 +344,46 @@ NODE_ENV=production ALLOW_PROD_SEED=1 FORCE_SEED=1 \
 
 `npm run seed` aborts in production unless `ALLOW_PROD_SEED=1` is set, and it never runs automatically during deploy — the production database is never reset implicitly.
 
-### 6. Local development
+### 6. Member portal, giving, attendance, reports and AI
+
+**Member portal** (`/member`)
+
+- Members register and sign in with their own JWT (`POST /api/member/register`, `/login`). Staff tokens are rejected on member routes and member tokens on staff routes.
+- `GET /api/member/dashboard` returns the member, attendance, event registrations, verified giving and upcoming events. `GET /api/member/card` returns the membership number and QR check-in URL.
+- Passwords are hashed with bcrypt (cost 12). Email and password resets need `SMTP_*`, member reset links use `CLIENT_URL`.
+
+**Attendance**
+
+- The digital card QR encodes `CLIENT_URL/check-in/<token>`. A welcome-team member signs in to the admin portal first, opens the link (phone camera), and confirms the check-in. The same token can be pasted in **Admin → Attendance**.
+- Duplicate check-ins for the same service and day return `409`.
+
+**Giving**
+
+- Bank-transfer pledges create a pending donation with a reference. The church office confirms it in **Admin → Donations**, which issues a receipt number and a PDF at `/api/public/donations/<reference>/receipt`.
+- Card gifts use Stripe Checkout when `STRIPE_SECRET_KEY` is set. The success page calls the server, which retrieves the Checkout Session and checks `payment_status`, amount and currency before marking the gift verified. No client-side value is trusted.
+- Card giving stays hidden until Stripe is configured. Use Stripe test mode before going live and remove test records.
+
+**AI tools** (`/bible` and **Admin → AI Tools**)
+
+- Works with any OpenAI-compatible API: set `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` and `AI_TRANSCRIBE_MODEL`.
+- The Bible assistant answers with scripture references and a disclaimer. Sermon summaries are saved to the sermon record. Transcription reads a public audio URL (under 24 MB) and can save the transcript.
+- Without a key every AI route returns `503`. The app never invents answers.
+
+**Reports**
+
+- `GET /api/admin/reports/summary` returns live counts and six-month attendance/giving series.
+- `GET /api/admin/reports/<type>.csv` exports members, attendance, donations, registrations, volunteers, prayers and events. CSV files carry a UTF-8 BOM for Excel and neutralise formula injection.
+- The print button in **Admin → Reports** opens a clean summary for “Save as PDF”.
+
+**Notifications**
+
+- New members, prayer requests, pledges and verified gifts create dashboard notifications. With SMTP or the WhatsApp Cloud API configured (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `ADMIN_WHATSAPP`) the church office also gets an email or WhatsApp alert.
+
+**Live service**
+
+- Set `YOUTUBE_CHANNEL_ID` (live stream embed) or `YOUTUBE_VIDEO_ID` (one video) to show worship on `/services`.
+
+### 7. Local development
 
 ```bash
 npm install
@@ -340,7 +392,7 @@ npm run dev          # API on :5000, Vite on :5173
 
 Leave `MONGODB_URI` empty in `server/.env` to use the bundled local MongoDB on `127.0.0.1:27018` (`server/.data`). `NODE_ENV` must be `development` for this fallback — `production` requires Atlas and refuses to start against a local database. Copy `.env.example` to `server/.env` and set `JWT_SECRET`. Local uploads are written to `server/uploads` and served from `/uploads`; both are development-only and are never used in production. `npm run seed` loads demo content locally.
 
-### 7. Deployment verification checklist
+### 8. Deployment verification checklist
 
 - [ ] `npm run build` succeeds (client bundle in `client/dist`).
 - [ ] `node --check` passes for every server file.
@@ -353,3 +405,9 @@ Leave `MONGODB_URI` empty in `server/.env` to use the bundled local MongoDB on `
 - [ ] `/admin` and `/admin/reset?token=…` load after a page refresh.
 - [ ] Requests from the Vercel origin succeed; requests from an unlisted origin get `403`.
 - [ ] No `localhost` URL in the production bundle or environment; no secrets in `client/`.
+- [ ] `POST /api/member/register` returns a member token; `/api/member/dashboard` works with it and rejects a staff token.
+- [ ] A member card QR opens `/check-in/<token>`; staff sign in and the check-in is saved.
+- [ ] A bank pledge shows in **Admin → Donations**; verifying it produces a receipt number and a PDF download.
+- [ ] Card giving is tested in Stripe test mode before going live; delete test donations afterwards.
+- [ ] `GET /api/admin/reports/summary` returns real counts; CSV exports download and open in Excel.
+- [ ] AI tools show “not configured” until `AI_API_KEY` is set, then answer once.

@@ -1,0 +1,410 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import QRCode from 'qrcode';
+import Icon from '../components/Icon';
+import { EmptyState, Spinner } from '../components/ui';
+import { formatDate, formatTime } from '../components/SectionRenderer';
+import { api } from '../lib/api';
+import { useMember } from '../store/member';
+import { useAuth } from '../store/auth';
+import { useToast } from '../store/toast';
+
+const money = (amount, currency = 'usd') => {
+  try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: String(currency).toUpperCase() }).format(Number(amount) || 0); }
+  catch { return `${amount}`; }
+};
+
+/* ------------------------------- Sign in ------------------------------ */
+export function MemberAuth() {
+  const [mode, setMode] = useState('login');
+  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '' });
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const login = useMember((s) => s.login);
+  const register = useMember((s) => s.register);
+  const navigate = useNavigate();
+
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setMessage('');
+    let ok = false;
+    if (mode === 'login') ok = await login(form.email, form.password);
+    else if (mode === 'register') ok = await register({ name: form.name, email: form.email, password: form.password, phone: form.phone });
+    else {
+      try { const res = await api.post('/member/forgot', { email: form.email }); setMessage(res.devToken ? `Reset link token (dev): ${res.devToken}` : res.message); }
+      catch (err) { setMessage(err.message); }
+    }
+    setBusy(false);
+    if (ok) navigate('/member');
+    else if (mode !== 'forgot') setMessage(useMember.getState().error);
+  };
+
+  return (
+    <section className="relative min-h-[80vh] overflow-hidden py-24">
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--primary)_18%,transparent),transparent_60%)]" />
+      <div className="relative mx-auto max-w-md px-5">
+        <div className="text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg"><Icon name="Users" size={26} /></span>
+          <h1 className="mt-4 font-display text-4xl">{mode === 'login' ? 'Member sign in' : mode === 'register' ? 'Join the family' : 'Reset your password'}</h1>
+          <p className="mt-2 text-sm text-muted">{mode === 'login' ? 'Access your membership card, events and giving history.' : mode === 'register' ? 'Create your member account in a minute.' : 'We will send a reset link to your email.'}</p>
+        </div>
+
+        <form onSubmit={submit} className="card mt-8 space-y-4 p-7">
+          {mode === 'register' && <label className="block"><span className="admin-label">Full name</span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="admin-input" autoComplete="name" /></label>}
+          <label className="block"><span className="admin-label">Email</span><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="admin-input" autoComplete="email" /></label>
+          {mode === 'register' && <label className="block"><span className="admin-label">Phone</span><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="admin-input" autoComplete="tel" /></label>}
+          {mode !== 'forgot' && <label className="block"><span className="admin-label">Password</span><input required minLength={8} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="admin-input" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>}
+          {message && <p className="rounded-lg bg-[color-mix(in_srgb,var(--secondary)_55%,transparent)] p-3 text-sm text-muted">{message}</p>}
+          <button disabled={busy} className="btn btn-primary w-full">{busy ? <Spinner size={16} /> : <>{mode === 'login' ? 'Sign in' : mode === 'register' ? 'Create account' : 'Send reset link'} <Icon name="ArrowRight" size={16} /></>}</button>
+          <div className="flex items-center justify-between text-xs">
+            <button type="button" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setMessage(''); }} className="text-primary hover:underline">
+              {mode === 'register' ? 'I already have an account' : mode === 'forgot' ? 'Back to sign in' : 'Create an account'}
+            </button>
+            {mode === 'login' && <button type="button" onClick={() => { setMode('forgot'); setMessage(''); }} className="text-muted hover:text-ink">Forgot password?</button>}
+          </div>
+        </form>
+        <p className="mt-6 text-center text-xs text-muted">Church staff? <Link to="/admin" className="text-primary underline">Open the admin portal</Link></p>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------- Portal ------------------------------ */
+export function MemberPortal() {
+  const { token } = useMember();
+  return token ? <MemberDashboard /> : <MemberAuth />;
+}
+
+function QrCard({ card }) {
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    if (!card?.checkInUrl) { setQr(''); return; }
+    QRCode.toDataURL(card.checkInUrl, { width: 320, margin: 1, color: { dark: '#101624', light: '#ffffff' } })
+      .then(setQr).catch(() => setQr(''));
+  }, [card?.checkInUrl]);
+
+  if (!card) return <div className="skeleton h-64" />;
+  return (
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#101624] via-[#1b2438] to-[#3b2f14] p-6 text-white shadow-2xl">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[0.6rem] uppercase tracking-[0.25em] text-amber-300/80">Grace Community Church</p>
+          <h3 className="mt-1 font-display text-2xl">{card.name}</h3>
+          <p className="text-xs text-white/60">{card.membershipNo}</p>
+        </div>
+        <Icon name="Cross" size={26} className="text-amber-300" />
+      </div>
+      <div className="mt-5 flex items-center gap-4 rounded-xl bg-white p-3">
+        {qr ? <img src={qr} alt="Membership QR code" className="h-28 w-28" /> : <div className="skeleton h-28 w-28" />}
+        <div className="text-slate-900">
+          <p className="text-[0.6rem] font-bold uppercase tracking-widest text-slate-500">Digital member card</p>
+          <p className="mt-1 text-xs text-slate-600">Show this code to a staff member to record your attendance.</p>
+          <p className="mt-2 text-[0.62rem] text-slate-400">Member since {formatDate(card.joinedAt)}</p>
+        </div>
+      </div>
+      <button onClick={() => window.print()} className="mt-4 w-full rounded-lg border border-white/20 py-2 text-xs text-white/80 transition hover:bg-white/10"><Icon name="Download" size={13} className="mr-1.5 inline" /> Print card</button>
+    </div>
+  );
+}
+
+const TABS = [
+  { id: 'overview', label: 'Overview', icon: 'LayoutDashboard' },
+  { id: 'card', label: 'My card', icon: 'Users' },
+  { id: 'events', label: 'Events', icon: 'CalendarDays' },
+  { id: 'attendance', label: 'Attendance', icon: 'CheckCircle2' },
+  { id: 'giving', label: 'Giving', icon: 'Gift' },
+  { id: 'prayer', label: 'Prayer', icon: 'HandHeart' },
+  { id: 'profile', label: 'Profile', icon: 'Settings' }
+];
+
+export function MemberDashboard() {
+  const { member, logout, token, setMember } = useMember();
+  const [tab, setTab] = useState('overview');
+  const [data, setData] = useState(null);
+  const [card, setCard] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const [prayers, setPrayers] = useState([]);
+  const [prayerText, setPrayerText] = useState('');
+  const [prayerPrivate, setPrayerPrivate] = useState(true);
+  const [profile, setProfile] = useState(null);
+  const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '' });
+  const push = useToast((s) => s.push);
+  const navigate = useNavigate();
+
+  const load = () => {
+    api.get('/member/dashboard').then(setData).catch((err) => setError(err.message));
+    api.get('/member/card').then(setCard).catch(() => {});
+  };
+  useEffect(() => { if (token) load(); }, [token]);
+  useEffect(() => { if (data?.member) setProfile({ name: data.member.name, phone: data.member.phone || '', address: data.member.address || '', emergencyContact: data.member.emergencyContact || '', birthday: data.member.birthday ? new Date(data.member.birthday).toISOString().slice(0, 10) : '' }); }, [data?.member]);
+  useEffect(() => {
+    if (tab !== 'prayer' || !token) return;
+    api.get('/member/prayer-requests').then((r) => setPrayers(r.data)).catch(() => {});
+  }, [tab, token]);
+
+  const registeredIds = useMemo(() => new Set((data?.registrations || []).filter((r) => r.status !== 'cancelled').map((r) => r.event?._id)), [data]);
+  const registeredCount = (data?.registrations || []).filter((r) => r.status !== 'cancelled').length;
+
+  const registerEvent = async (eventId) => {
+    setBusy(eventId);
+    try {
+      await api.post(`/member/events/${eventId}/register`, {});
+      push('You are registered. We will see you there!');
+      load();
+    } catch (err) { push(err.message, 'error'); } finally { setBusy(''); }
+  };
+  const cancelEvent = async (eventId) => {
+    setBusy(eventId);
+    try { await api.del(`/member/events/${eventId}/register`); push('Registration cancelled'); load(); }
+    catch (err) { push(err.message, 'error'); } finally { setBusy(''); }
+  };
+
+  const sendPrayer = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post('/member/prayer-requests', { request: prayerText, isPrivate: prayerPrivate });
+      setPrayerText(''); push('Your prayer request was sent to the prayer team.');
+      const r = await api.get('/member/prayer-requests'); setPrayers(r.data);
+    } catch (err) { push(err.message, 'error'); }
+  };
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    try {
+      const updated = await api.patch('/member/profile', profile);
+      setMember(updated); push('Profile updated');
+      load();
+    } catch (err) { push(err.message, 'error'); }
+  };
+
+  const changePassword = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api.post('/member/change-password', passwords);
+      push(res.message); setPasswords({ currentPassword: '', newPassword: '' });
+    } catch (err) { push(err.message, 'error'); }
+  };
+
+  const signOut = () => { logout(); push('Signed out'); navigate('/'); };
+
+  if (error) return <div className="mx-auto max-w-3xl px-5 py-24"><EmptyState title="Could not load your dashboard" message={error} icon="Users" action={<button onClick={load} className="btn btn-primary">Try again</button>} /></div>;
+  if (!data) return <div className="flex min-h-[70vh] items-center justify-center"><Spinner size={30} /></div>;
+
+  return (
+    <div className="bg-[color-mix(in_srgb,var(--secondary)_20%,transparent)] pb-12 pt-24">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <span className="eyebrow">Member Portal</span>
+            <h1 className="mt-2 font-display text-3xl sm:text-4xl">Welcome, {member?.name?.split(' ')[0] || 'friend'}</h1>
+            <p className="mt-1 text-sm text-muted">{member?.membershipNo} · {member?.email}</p>
+          </div>
+          <button onClick={signOut} className="btn btn-outline self-start"><Icon name="LogOut" size={16} /> Sign out</button>
+        </div>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-[240px_1fr]">
+          <nav className="card h-fit p-2">
+            {TABS.map((t) => (
+              <button key={t.id} onClick={() => setTab(t.id)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${tab === t.id ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-primary/5'}`}>
+                <Icon name={t.icon} size={16} /> {t.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="min-w-0 space-y-5">
+            {tab === 'overview' && (
+              <>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {[
+                    { label: 'Services attended', value: data.stats.attendance, icon: 'CheckCircle2' },
+                    { label: 'Event registrations', value: data.stats.registrations, icon: 'CalendarDays' },
+                    { label: 'Verified giving', value: money(data.stats.donationsTotal), icon: 'Gift' }
+                  ].map((s) => <div key={s.label} className="card p-5"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon name={s.icon} size={18} /></span><p className="mt-3 text-2xl font-semibold">{s.value}</p><p className="text-xs text-muted">{s.label}</p></div>)}
+                </div>
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <QrCard card={card} />
+                  <div className="card p-6">
+                    <h2 className="font-display text-xl">Next events</h2>
+                    {data.upcomingEvents.length ? <div className="mt-4 space-y-3">{data.upcomingEvents.slice(0, 4).map((e) => (
+                      <div key={e._id} className="flex items-center gap-3 rounded-xl bg-[color-mix(in_srgb,var(--secondary)_45%,transparent)] p-3">
+                        <span className="flex h-10 w-10 flex-col items-center justify-center rounded-lg bg-primary/15 text-primary"><span className="text-sm font-bold leading-none">{new Date(e.startDate).getDate()}</span><span className="text-[0.55rem] uppercase">{new Date(e.startDate).toLocaleString('en', { month: 'short' })}</span></span>
+                        <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{e.title}</p><p className="text-[0.68rem] text-muted">{formatTime(e.startDate)} · {e.location || 'Grace Church'}</p></div>
+                        <Link to={`/events/${e.slug}`} className="text-primary"><Icon name="ArrowRight" size={16} /></Link>
+                      </div>
+                    ))}</div> : <p className="mt-3 text-sm text-muted">No upcoming events yet.</p>}
+                  </div>
+                </div>
+                <div className="card p-6">
+                  <div className="flex items-center justify-between"><h2 className="font-display text-xl">Latest sermons</h2><Link to="/sermons" className="text-xs text-primary">All sermons</Link></div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">{data.latestSermons.map((s) => <Link key={s._id} to={`/sermons/${s.slug}`} className="rounded-xl border border-[color-mix(in_srgb,var(--muted)_15%,transparent)] p-4 text-sm transition hover:border-primary"><p className="font-semibold">{s.title}</p><p className="mt-1 text-xs text-muted">{s.speaker}</p></Link>)}</div>
+                </div>
+              </>
+            )}
+
+            {tab === 'card' && <div className="grid gap-5 lg:grid-cols-2"><QrCard card={card} /><div className="card p-6"><h2 className="font-display text-xl">How your card works</h2><ul className="mt-4 space-y-3 text-sm text-muted"><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> Show the QR code to a welcome team member.</li><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> Staff scan it with a phone camera and confirm your attendance.</li><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> The card is personal. Do not share the code.</li></ul></div></div>}
+
+            {tab === 'events' && (
+              <div className="card p-6">
+                <h2 className="font-display text-xl">Upcoming events</h2>
+                <p className="mt-1 text-sm text-muted">{registeredCount} active registration{registeredCount === 1 ? '' : 's'}.</p>
+                <div className="mt-5 space-y-3">{data.upcomingEvents.length ? data.upcomingEvents.map((e) => (
+                  <div key={e._id} className="flex flex-col gap-3 rounded-xl border border-[color-mix(in_srgb,var(--muted)_15%,transparent)] p-4 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1"><p className="font-semibold">{e.title}</p><p className="mt-1 text-xs text-muted">{formatDate(e.startDate)} · {formatTime(e.startDate)} · {e.location || 'Grace Church'}</p></div>
+                    <div className="flex gap-2">
+                      <Link to={`/events/${e.slug}`} className="btn btn-ghost !px-3 !py-2 text-xs">Details</Link>
+                      {registeredIds.has(e._id)
+                        ? <button onClick={() => cancelEvent(e._id)} disabled={busy === e._id} className="btn btn-outline !px-3 !py-2 text-xs">{busy === e._id ? <Spinner size={14} /> : 'Cancel registration'}</button>
+                        : <button onClick={() => registerEvent(e._id)} disabled={busy === e._id} className="btn btn-primary !px-3 !py-2 text-xs">{busy === e._id ? <Spinner size={14} /> : 'Register'}</button>}
+                    </div>
+                  </div>
+                )) : <EmptyState title="No upcoming events" icon="Calendar" />}</div>
+              </div>
+            )}
+
+            {tab === 'attendance' && (
+              <div className="card overflow-hidden">
+                <div className="p-6"><h2 className="font-display text-xl">Attendance history</h2><p className="mt-1 text-sm text-muted">Your last {data.attendance.length} check-ins.</p></div>
+                {data.attendance.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[520px]"><thead><tr><th>Date</th><th>Service / event</th><th>Method</th></tr></thead><tbody>{data.attendance.map((a) => <tr key={a._id}><td>{formatDate(a.date)}</td><td>{a.eventName}</td><td className="capitalize">{a.method}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title="No attendance yet" message="Your check-ins will appear here." icon="CheckCircle2" /></div>}
+              </div>
+            )}
+
+            {tab === 'giving' && (
+              <div className="card overflow-hidden">
+                <div className="flex items-center justify-between p-6"><div><h2 className="font-display text-xl">Your giving</h2><p className="mt-1 text-sm text-muted">Only verified gifts show a receipt.</p></div><Link to="/donations" className="btn btn-primary !px-4 !py-2 text-xs"><Icon name="Gift" size={15} /> Give</Link></div>
+                {data.donations.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[560px]"><thead><tr><th>Date</th><th>Amount</th><th>Purpose</th><th>Status</th><th>Receipt</th></tr></thead><tbody>{data.donations.map((d) => <tr key={d._id}><td>{formatDate(d.createdAt)}</td><td>{money(d.amount, d.currency)}</td><td>{d.purpose}</td><td className="capitalize">{d.status}</td><td>{d.status === 'verified' ? <button onClick={() => api.download(`/public/donations/${encodeURIComponent(d.reference)}/receipt`, `receipt-${d.reference}.pdf`).catch((err) => push(err.message, 'error'))} className="text-primary hover:underline">Download</button> : '—'}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title="No giving yet" message="Gifts linked to your email appear here." icon="Gift" /></div>}
+              </div>
+            )}
+
+            {tab === 'prayer' && (
+              <div className="space-y-5">
+                <form onSubmit={sendPrayer} className="card p-6">
+                  <h2 className="font-display text-xl">Share a prayer request</h2>
+                  <textarea required minLength={10} rows={4} value={prayerText} onChange={(e) => setPrayerText(e.target.value)} className="admin-input mt-4" placeholder="What can we pray with you about?" />
+                  <label className="mt-3 flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={prayerPrivate} onChange={(e) => setPrayerPrivate(e.target.checked)} /> Keep this private to the prayer team</label>
+                  <button className="btn btn-primary mt-4"><Icon name="Send" size={16} /> Send request</button>
+                </form>
+                <div className="card p-6">
+                  <h2 className="font-display text-xl">Your requests</h2>
+                  {prayers.length ? <div className="mt-4 space-y-3">{prayers.map((p) => <div key={p._id} className="rounded-xl bg-[color-mix(in_srgb,var(--secondary)_40%,transparent)] p-4"><p className="text-sm">{p.request}</p><p className="mt-2 text-xs text-muted">{formatDate(p.createdAt)} · {p.status} · {p.isPrivate ? 'Private' : 'Shared with the team'}</p></div>)}</div> : <p className="mt-3 text-sm text-muted">No requests yet.</p>}
+                </div>
+              </div>
+            )}
+
+            {tab === 'profile' && profile && (
+              <div className="grid gap-5 lg:grid-cols-2">
+                <form onSubmit={saveProfile} className="card space-y-4 p-6">
+                  <h2 className="font-display text-xl">Your details</h2>
+                  <label className="block"><span className="admin-label">Full name</span><input required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">Phone</span><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">Address</span><input value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">Birthday</span><input type="date" value={profile.birthday} onChange={(e) => setProfile({ ...profile, birthday: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">Emergency contact</span><input value={profile.emergencyContact} onChange={(e) => setProfile({ ...profile, emergencyContact: e.target.value })} className="admin-input" /></label>
+                  <button className="btn btn-primary"><Icon name="Check" size={16} /> Save profile</button>
+                </form>
+                <form onSubmit={changePassword} className="card h-fit space-y-4 p-6">
+                  <h2 className="font-display text-xl">Change password</h2>
+                  <label className="block"><span className="admin-label">Current password</span><input required type="password" value={passwords.currentPassword} onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">New password</span><input required minLength={8} type="password" value={passwords.newPassword} onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })} className="admin-input" /></label>
+                  <button className="btn btn-outline"><Icon name="Lock" size={16} /> Update password</button>
+                </form>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------- Member reset page ------------------------- */
+export function MemberReset() {
+  const params = useSearchParams()[0];
+  const [token, setToken] = useState(params.get('token') || '');
+  const [password, setPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true);
+    try {
+      const res = await api.post('/member/reset', { token, password });
+      setMessage(res.message);
+      setTimeout(() => navigate('/member'), 1200);
+    } catch (err) { setMessage(err.message); } finally { setBusy(false); }
+  };
+
+  return (
+    <section className="section"><div className="mx-auto max-w-md px-5">
+      <form onSubmit={submit} className="card space-y-4 p-7">
+        <h1 className="font-display text-3xl">Choose a new password</h1>
+        <label className="block"><span className="admin-label">Reset token</span><input required value={token} onChange={(e) => setToken(e.target.value)} className="admin-input" /></label>
+        <label className="block"><span className="admin-label">New password</span><input required minLength={8} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="admin-input" /></label>
+        {message && <p className="rounded-lg bg-[color-mix(in_srgb,var(--secondary)_55%,transparent)] p-3 text-sm">{message}</p>}
+        <button disabled={busy} className="btn btn-primary w-full">{busy ? <Spinner size={16} /> : 'Update password'}</button>
+      </form>
+    </div></section>
+  );
+}
+
+/* ------------------------------ QR check-in --------------------------- */
+export function CheckIn() {
+  const { token: qrToken } = useParams();
+  const staffToken = useAuth((s) => s.token);
+  const [form, setForm] = useState({ eventName: 'Church service', eventId: '' });
+  const [events, setEvents] = useState([]);
+  const [state, setState] = useState({ busy: false, message: '', error: false, done: false });
+
+  useEffect(() => {
+    if (!staffToken) return;
+    api.get('/public/events?upcoming=true&limit=20').then((r) => setEvents(r.data)).catch(() => {});
+  }, [staffToken]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setState({ busy: true, message: '', error: false, done: false });
+    try {
+      const res = await api.post('/admin/attendance/check-in', { token: qrToken, ...form });
+      setState({ busy: false, message: res.message, error: false, done: true });
+    } catch (err) {
+      setState({ busy: false, message: err.message, error: true, done: err.status === 409 });
+    }
+  };
+
+  if (!staffToken) {
+    return (
+      <section className="section"><div className="mx-auto max-w-md px-5 text-center">
+        <div className="card p-8">
+          <Icon name="Lock" size={30} className="mx-auto text-primary" />
+          <h1 className="mt-3 font-display text-2xl">Staff sign in required</h1>
+          <p className="mt-2 text-sm text-muted">This page records church attendance. Sign in to the admin portal, then scan the member card again or open this link while signed in.</p>
+          <Link to="/admin" className="btn btn-primary mt-5">Open admin sign in</Link>
+        </div>
+      </div></section>
+    );
+  }
+
+  return (
+    <section className="section"><div className="mx-auto max-w-md px-5">
+      <form onSubmit={submit} className="card space-y-4 p-7">
+        <h1 className="font-display text-2xl">Record attendance</h1>
+        <p className="text-xs text-muted">Member card token: <span className="font-mono">{qrToken.slice(0, 12)}…</span></p>
+        {state.done ? (
+          <div className={`rounded-xl p-4 text-sm ${state.error ? 'bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200'}`}>{state.message}</div>
+        ) : (
+          <>
+            <label className="block"><span className="admin-label">Service / event</span>
+              <select value={form.eventId} onChange={(e) => setForm({ eventId: e.target.value })} className="admin-input">
+                <option value="">General church service</option>
+                {events.map((ev) => <option key={ev._id} value={ev._id}>{ev.title}</option>)}
+              </select>
+            </label>
+            <label className="block"><span className="admin-label">Label (when no event is chosen)</span><input value={form.eventName} onChange={(e) => setForm({ ...form, eventName: e.target.value })} className="admin-input" /></label>
+          </>
+        )}
+        {state.message && state.error && !state.done && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{state.message}</p>}
+        {!state.done ? <button disabled={state.busy} className="btn btn-primary w-full">{state.busy ? <Spinner size={16} /> : <><Icon name="Check" size={16} /> Check in member</>}</button> : <Link to="/admin/attendance" className="btn btn-outline w-full">Open attendance</Link>}
+      </form>
+    </div></section>
+  );
+}

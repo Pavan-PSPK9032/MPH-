@@ -5,11 +5,12 @@ import { Reveal, EmptyState, Spinner } from '../components/ui';
 import { usePublicList, EventCard, SermonCard, GalleryGrid, formatDate, formatTime } from '../components/SectionRenderer';
 import { useSite } from '../context/SiteContext';
 import { api } from '../lib/api';
+import { FALLBACK_IMAGE, fallbackOnError } from '../lib/media';
 
 function PageHero({ eyebrow, title, description, image }) {
   return (
     <section className="relative overflow-hidden py-24 sm:py-32">
-      <img src={image || 'https://images.unsplash.com/photo-1507692049790-de05890cb463?auto=format&fit=crop&w=1800&q=80'} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <img src={image || FALLBACK_IMAGE} alt="" onError={fallbackOnError} className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-slate-950/75" />
       <Reveal className="relative mx-auto max-w-4xl px-5 text-center text-white sm:px-8">
         <span className="eyebrow !text-amber-200">{eyebrow}</span>
@@ -43,16 +44,25 @@ export function About() {
 }
 
 export function Events() {
-  const { data, loading } = usePublicList('events', 'limit=50&sort=startDate');
+  const { data, loading } = usePublicList('events', 'limit=100&sort=startDate');
   const [category, setCategory] = useState('All');
-  const categories = useMemo(() => ['All', ...new Set(data.map((e) => e.category).filter(Boolean))], [data]);
-  const filtered = category === 'All' ? data : data.filter((e) => e.category === category);
+  const [range, setRange] = useState('upcoming');
+  const now = useMemo(() => Date.now(), []);
+  const upcoming = useMemo(() => data.filter((e) => new Date(e.startDate).getTime() >= now), [data, now]);
+  const past = useMemo(() => data.filter((e) => new Date(e.startDate).getTime() < now).reverse(), [data, now]);
+  const source = range === 'upcoming' ? upcoming : past;
+  const categories = useMemo(() => ['All', ...new Set(source.map((e) => e.category).filter(Boolean))], [source]);
+  const filtered = category === 'All' ? source : source.filter((e) => e.category === category);
   return (
     <>
       <PageHero eyebrow="What's Happening" title="Upcoming Events" description="There is always something happening at Grace. Come and be part of it." />
       <section className="section"><div className="mx-auto max-w-7xl px-5 sm:px-8">
+        <div className="mb-6 flex gap-2">
+          <button onClick={() => { setRange('upcoming'); setCategory('All'); }} className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${range === 'upcoming' ? 'bg-primary text-white' : 'bg-[color-mix(in_srgb,var(--muted)_10%,transparent)] text-muted'}`}>Upcoming ({upcoming.length})</button>
+          <button onClick={() => { setRange('past'); setCategory('All'); }} className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${range === 'past' ? 'bg-primary text-white' : 'bg-[color-mix(in_srgb,var(--muted)_10%,transparent)] text-muted'}`}>Past events ({past.length})</button>
+        </div>
         <div className="mb-10 flex flex-wrap gap-2">{categories.map((c) => <button key={c} onClick={() => setCategory(c)} className={`rounded-full px-4 py-2 text-xs font-semibold transition ${category === c ? 'bg-primary text-white' : 'bg-[color-mix(in_srgb,var(--muted)_10%,transparent)] text-muted hover:text-ink'}`}>{c}</button>)}</div>
-        {loading ? <div className="grid gap-6 md:grid-cols-3"><div className="skeleton h-72" /><div className="skeleton h-72" /><div className="skeleton h-72" /></div> : filtered.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((e, i) => <EventCard key={e._id} event={e} index={i} />)}</div> : <EmptyState title="No events found" message="Try a different category or check back soon." icon="Calendar" />}
+        {loading ? <div className="grid gap-6 md:grid-cols-3"><div className="skeleton h-72" /><div className="skeleton h-72" /><div className="skeleton h-72" /></div> : filtered.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((e, i) => <EventCard key={e._id} event={e} index={i} />)}</div> : <EmptyState title={range === 'upcoming' ? 'No upcoming events' : 'No past events'} message="Try a different category or check back soon." icon="Calendar" />}
       </div></section>
     </>
   );
@@ -158,7 +168,7 @@ export function Gallery() {
 export function Prayer() {
   const sections = useSite().sections.filter((s) => s.type === 'prayer');
   if (sections.length) return <section className="pt-20"><section className="relative overflow-hidden py-24">
-    <img src={sections[0].image || 'https://images.unsplash.com/photo-1529007196864-5156f055ced0?auto=format&fit=crop&w=1600&q=80'} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-slate-950/80" />
+    <img src={sections[0].image || FALLBACK_IMAGE} alt="" onError={fallbackOnError} className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-slate-950/80" />
     <div className="relative mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-2">
       <div className="text-white"><span className="eyebrow !text-amber-200">Prayer Changes Things</span><h1 className="mt-4 font-display text-4xl sm:text-6xl">{sections[0].title || 'We Are Here to Pray'}</h1><p className="mt-5 max-w-lg leading-relaxed text-white/70">{sections[0].description || 'Share your burden with us. Our prayer team will lift you up in faith.'}</p><p className="mt-8 font-display text-xl italic text-amber-100">“Cast all your anxiety on him because he cares for you.”</p><p className="mt-1 text-sm text-white/50">— 1 Peter 5:7</p></div>
       <PrayerForm />

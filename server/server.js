@@ -12,6 +12,9 @@ import { Event, Page, Sermon } from './src/models/index.js';
 import { adminCrud, publicCrud } from './src/crud.js';
 import { authRoutes } from './src/routes-auth.js';
 import { extraRoutes } from './src/routes-extra.js';
+import { memberRoutes } from './src/routes-members.js';
+import { donationRoutes } from './src/routes-donations.js';
+import { adminExtraRoutes, publicAiRoutes } from './src/routes-admin.js';
 import { uploadRoutes, uploadDir } from './src/upload.js';
 
 const app = express();
@@ -81,6 +84,33 @@ app.use('/api/auth', rateLimit({
   message: { message: 'Too many attempts. Please try again later.' }
 }));
 
+const attemptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Please try again later.' }
+});
+for (const path of ['/member/login', '/member/register', '/member/forgot', '/member/reset']) {
+  app.use(`/api${path}`, attemptLimiter);
+}
+
+app.use('/api/public/donations', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many donation attempts. Please try again later.' }
+}));
+
+app.use('/api/public/ai', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many questions. Please try again in a few minutes.' }
+}));
+
 /* ----------------------------- Health ------------------------------- */
 const healthHandler = (req, res) => {
   const connected = isDbConnected();
@@ -111,6 +141,10 @@ app.use('/api', (req, res, next) => {
 const api = express.Router();
 authRoutes(api);
 extraRoutes(api);
+adminExtraRoutes(api);
+publicAiRoutes(api);
+memberRoutes(api);
+donationRoutes(api);
 adminCrud(api);
 publicCrud(api);
 uploadRoutes(api);
@@ -131,7 +165,7 @@ app.get('/sitemap.xml', asyncHandler(async (req, res) => {
     Page.find({ published: true }).select('slug').limit(1000).lean()
   ]);
   const paths = [
-    '/', '/about', '/events', '/sermons', '/ministries', '/gallery', '/prayer', '/contact',
+    '/', '/about', '/services', '/events', '/sermons', '/ministries', '/gallery', '/prayer', '/donations', '/contact', '/bible', '/member',
     ...events.filter((d) => d.slug).map((d) => `/events/${d.slug}`),
     ...sermons.filter((d) => d.slug).map((d) => `/sermons/${d.slug}`),
     ...pages.filter((d) => d.slug).map((d) => `/pages/${d.slug}`)

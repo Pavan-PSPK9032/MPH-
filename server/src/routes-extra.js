@@ -1,14 +1,15 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import nodemailer from 'nodemailer';
-import { Settings, Theme, SocialLink, Section, Page, Event, Sermon, User, Activity, Message, PrayerRequest, Notification, Album, Gallery, Ministry, Announcement, Verse, Pastor, Testimonial, Service } from './models/index.js';
+import { Settings, Theme, SocialLink, Section, Page, Event, Sermon, User, Activity, Message, PrayerRequest, Notification, Album, Gallery, Ministry, Announcement, Verse, Pastor, Testimonial, Service, Member, Donation, Volunteer, Attendance } from './models/index.js';
 import { protect, role, asyncHandler } from './middleware.js';
 import { uniqueSlug, logActivity, notify } from './utils.js';
 import { THEME_PRESETS } from './constants.js';
 
 const counts = {
   events: Event, sermons: Sermon, announcements: Announcement, gallery: Gallery,
-  ministries: Ministry, prayerRequests: PrayerRequest, messages: Message, albums: Album
+  ministries: Ministry, prayerRequests: PrayerRequest, messages: Message, albums: Album,
+  members: Member, donations: Donation, volunteers: Volunteer, attendance: Attendance
 };
 
 export function extraRoutes(router) {
@@ -97,7 +98,7 @@ export function extraRoutes(router) {
     // emailSettings, notificationPrefs) are saved as whole objects, because
     // Mongoose exposes them as dot-paths ('seo.metaTitle') that never match a
     // plain JSON body key.
-    const allowed = ['churchName', 'tagline', 'siteTitle', 'description', 'logo', 'favicon', 'heroImage', 'heroVideo', 'introBackground', 'introEnabled', 'introText', 'introSubtext', 'introDuration', 'address', 'phone', 'email', 'mapsUrl', 'serviceTimes', 'seo', 'homepage', 'emailSettings', 'notificationPrefs'];
+    const allowed = ['churchName', 'tagline', 'siteTitle', 'description', 'logo', 'favicon', 'heroImage', 'heroVideo', 'introBackground', 'introEnabled', 'introText', 'introSubtext', 'introDuration', 'address', 'phone', 'email', 'mapsUrl', 'serviceTimes', 'seo', 'homepage', 'emailSettings', 'notificationPrefs', 'givingEnabled', 'givingNote', 'givingBankDetails'];
     const update = {};
     for (const key of allowed) if (req.body[key] !== undefined) update[key] = req.body[key];
     const doc = await Settings.findOneAndUpdate({ key: 'site' }, update, { new: true, upsert: true, runValidators: true });

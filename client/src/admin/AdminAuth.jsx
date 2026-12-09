@@ -40,7 +40,7 @@ export default function AdminAuth() {
   return (
     <div className="grid min-h-screen bg-[#0a0e1a] text-white lg:grid-cols-2">
       <div className="relative hidden overflow-hidden lg:block">
-        <img src="https://images.unsplash.com/photo-1507692049790-de05890cb463?auto=format&fit=crop&w=1400&q=80" alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
+        <img src="https://images.unsplash.com/photo-1478147427282-58a87a120781?auto=format&fit=crop&w=1400&q=80" alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
         <div className="absolute inset-0 bg-gradient-to-br from-[#0a0e1a]/70 via-[#0a0e1a]/50 to-[#0a0e1a]" />
         <div className="pulse-soft absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300/20 blur-[100px]" />
         <div className="relative flex h-full flex-col justify-between p-12">

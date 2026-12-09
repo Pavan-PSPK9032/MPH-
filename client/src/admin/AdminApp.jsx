@@ -8,12 +8,18 @@ import UsersPage from './UsersPage';
 import ThemeStudio from './ThemeStudio';
 import SectionBuilder from './SectionBuilder';
 import SettingsPage from './SettingsPage';
+import MembersPage from './MembersPage';
+import DonationsPage from './DonationsPage';
+import AttendancePage from './AttendancePage';
+import ReportsPage from './ReportsPage';
+import AiToolsPage from './AiToolsPage';
 import { useAuth } from '../store/auth';
 import { Spinner } from '../components/ui';
 
 const RESOURCE_ROUTES = [
   'events', 'announcements', 'sermons', 'ministries', 'gallery', 'albums', 'services',
-  'pages', 'testimonials', 'verses', 'pastors', 'prayer-requests', 'messages', 'social-links', 'notifications', 'sections'
+  'pages', 'testimonials', 'verses', 'pastors', 'prayer-requests', 'messages',
+  'social-links', 'notifications', 'sections', 'volunteers', 'reading-plans'
 ];
 const slugToResource = (slug) => slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
@@ -33,6 +39,11 @@ export default function AdminApp() {
       <Route element={<AdminShell />}>
         <Route index element={<Dashboard />} />
         {RESOURCE_ROUTES.map((slug) => <Route key={slug} path={slug} element={<ResourcePage resource={slugToResource(slug)} />} />)}
+        <Route path="members" element={<MembersPage />} />
+        <Route path="attendance" element={<AttendancePage />} />
+        <Route path="donations" element={<DonationsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="ai-tools" element={<AiToolsPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="themes" element={<ThemeStudio />} />
         <Route path="section-builder" element={<SectionBuilder />} />

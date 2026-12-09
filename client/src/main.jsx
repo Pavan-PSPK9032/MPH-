@@ -18,6 +18,16 @@ const Prayer = publicPage('Prayer');
 const Contact = publicPage('Contact');
 const DynamicPage = publicPage('DynamicPage');
 const NotFound = publicPage('NotFound');
+const extraPage = (name) => lazy(() => import('./pages/PublicExtras').then((m) => ({ default: m[name] })));
+const Services = extraPage('Services');
+const Donations = extraPage('Donations');
+const DonationSuccess = extraPage('DonationSuccess');
+const BibleAssistant = extraPage('BibleAssistant');
+const ReadingPlanPage = extraPage('ReadingPlanPage');
+const memberPage = (name) => lazy(() => import('./pages/MemberPages').then((m) => ({ default: m[name] })));
+const MemberPortal = memberPage('MemberPortal');
+const MemberReset = memberPage('MemberReset');
+const CheckIn = memberPage('CheckIn');
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 import './index.css';
 
@@ -46,14 +56,22 @@ function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
+          <Route path="/services" element={<Services />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:slug" element={<EventDetail />} />
           <Route path="/sermons" element={<Sermons />} />
           <Route path="/sermons/:slug" element={<SermonDetail />} />
           <Route path="/ministries" element={<Ministries />} />
           <Route path="/gallery" element={<Gallery />} />
+          <Route path="/donations" element={<Donations />} />
+          <Route path="/donations/success" element={<DonationSuccess />} />
+          <Route path="/bible" element={<BibleAssistant />} />
+          <Route path="/reading-plan" element={<ReadingPlanPage />} />
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/member" element={<MemberPortal />} />
+          <Route path="/member/reset" element={<MemberReset />} />
+          <Route path="/check-in/:token" element={<CheckIn />} />
           <Route path="/pages/:slug" element={<DynamicPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>

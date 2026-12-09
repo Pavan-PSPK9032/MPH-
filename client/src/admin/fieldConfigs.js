@@ -34,7 +34,7 @@ export const RESOURCES = {
   sermons: {
     singular: 'Sermon', icon: 'BookOpen', description: 'Manage messages, videos and audio.',
     filterField: 'category', filterOptions: SERMON_CATEGORIES,
-    fields: [text('title', 'Sermon title', true), text('slug', 'Slug'), text('speaker', 'Speaker'), text('verse', 'Bible reference'), area('verseText', 'Verse text'), area('description', 'Description'), image('thumbnail', 'Thumbnail'), url('videoUrl', 'YouTube video link'), url('audioUrl', 'Audio file URL'), sel('category', 'Category', SERMON_CATEGORIES), text('series', 'Series'), date('date', 'Sermon date'), text('duration', 'Duration'), bool('featured', 'Featured'), published, num('order', 'Display order')],
+    fields: [text('title', 'Sermon title', true), text('slug', 'Slug'), text('speaker', 'Speaker'), text('verse', 'Bible reference'), area('verseText', 'Verse text'), area('description', 'Description'), image('thumbnail', 'Thumbnail'), url('videoUrl', 'YouTube video link'), url('audioUrl', 'Audio file URL'), area('transcript', 'Transcript'), area('summary', 'AI summary'), sel('category', 'Category', SERMON_CATEGORIES), text('series', 'Series'), date('date', 'Sermon date'), text('duration', 'Duration'), bool('featured', 'Featured'), published, num('order', 'Display order')],
     table: [{ name: 'title', label: 'Sermon' }, { name: 'speaker', label: 'Speaker' }, { name: 'date', label: 'Date', type: 'date' }, { name: 'featured', label: 'Featured', type: 'bool' }, { name: 'published', label: 'Status', type: 'status' }],
     preview: (d) => `/sermons/${d.slug}`
   },
@@ -112,6 +112,17 @@ export const RESOURCES = {
     singular: 'Notification', icon: 'Bell', description: 'Dashboard notifications.',
     fields: [text('title', 'Title', true), area('body', 'Body'), text('link', 'Link'), bool('read', 'Read')],
     table: [{ name: 'title', label: 'Notification' }, { name: 'body', label: 'Details' }, { name: 'read', label: 'Read', type: 'bool' }, { name: 'createdAt', label: 'When', type: 'date' }]
+  },
+  readingPlans: {
+    singular: 'Reading day', icon: 'BookOpen', description: 'Bible reading plan days shown on the public Reading Plan page.',
+    fields: [num('day', 'Day number'), text('title', 'Title', true), text('passages', 'Passages', true), area('description', 'Short description'), bool('published', 'Published'), num('order', 'Order')],
+    table: [{ name: 'day', label: 'Day' }, { name: 'title', label: 'Title' }, { name: 'passages', label: 'Passages' }, { name: 'published', label: 'Status', type: 'status' }]
+  },
+  volunteers: {
+    singular: 'Volunteer', icon: 'HandHeart', description: 'People who serve in ministries and events.',
+    filterField: 'status', filterOptions: ['new', 'active', 'paused'],
+    fields: [text('name', 'Name', true), text('email', 'Email'), text('phone', 'Phone'), text('ministry', 'Ministry'), text('availability', 'Availability'), text('skills', 'Skills'), sel('status', 'Status', ['new', 'active', 'paused']), area('notes', 'Notes')],
+    table: [{ name: 'name', label: 'Name' }, { name: 'ministry', label: 'Ministry' }, { name: 'availability', label: 'Availability' }, { name: 'status', label: 'Status' }, { name: 'createdAt', label: 'Added', type: 'date' }]
   }
 };
 

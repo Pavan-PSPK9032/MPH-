@@ -8,11 +8,12 @@ import { api } from '../lib/api';
 const NAV = [
   { label: 'Home', to: '/' },
   { label: 'About', to: '/about' },
+  { label: 'Services', to: '/services' },
   { label: 'Events', to: '/events' },
   { label: 'Sermons', to: '/sermons' },
   { label: 'Ministries', to: '/ministries' },
   { label: 'Gallery', to: '/gallery' },
-  { label: 'Prayer Request', to: '/prayer' },
+  { label: 'Give', to: '/donations' },
   { label: 'Contact', to: '/contact' }
 ];
 
@@ -24,9 +25,9 @@ function Logo({ compact = false }) {
         {settings.logo ? <img src={settings.logo} alt="Logo" className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={24} className="glow-cross" />}
       </span>
       {!compact && (
-        <span className="leading-tight">
-          <span className="block font-display text-lg font-semibold tracking-wide sm:text-xl">{settings.churchName}</span>
-          <span className="block text-[0.62rem] uppercase tracking-[0.2em] text-muted">{settings.tagline}</span>
+        <span className="hidden leading-tight sm:block">
+          <span className="block max-w-[10rem] truncate font-display text-lg font-semibold tracking-wide lg:max-w-none sm:text-xl">{settings.churchName}</span>
+          <span className="block max-w-[10rem] truncate text-[0.62rem] uppercase tracking-[0.2em] text-muted lg:max-w-none">{settings.tagline}</span>
         </span>
       )}
     </Link>
@@ -112,8 +113,8 @@ export default function PublicLayout() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className={`flex items-center justify-between gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ${scrolled ? 'glass shadow-xl shadow-black/5' : 'bg-transparent'}`}>
             <Logo />
-            <nav className="hidden items-center gap-1 xl:flex">
-              {links.slice(0, 7).map((item) => (
+            <nav className="hidden items-center gap-0.5 xl:flex">
+              {links.slice(0, 9).map((item) => (
                 <NavLink key={item.to} to={item.to} className={({ isActive }) => `rounded-full px-3 py-2 text-[0.82rem] font-medium transition ${isActive ? 'text-primary' : 'text-muted hover:text-ink'}`}>
                   {item.label}
                 </NavLink>
@@ -124,7 +125,8 @@ export default function PublicLayout() {
               <button onClick={toggleMode} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Toggle theme">
                 <Icon name={mode === 'dark' || (!mode && theme?.style?.mode === 'dark') ? 'Sun' : 'Moon'} size={19} />
               </button>
-              <Link to="/prayer" className="btn btn-primary hidden !px-5 !py-2.5 text-xs sm:inline-flex"><Icon name="Heart" size={15} /> Pray With Us</Link>
+              <Link to="/member" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Member portal" title="Member portal"><Icon name="Users" size={19} /></Link>
+              <div className="hidden sm:block"><Link to="/prayer" className="btn btn-primary !px-4 !py-2.5 text-xs"><Icon name="Heart" size={15} /> Pray With Us</Link></div>
               <button onClick={() => setMenuOpen((v) => !v)} className="rounded-full p-2.5 text-ink xl:hidden" aria-label="Menu">
                 <Icon name={menuOpen ? 'X' : 'Menu'} size={22} />
               </button>
@@ -144,7 +146,8 @@ export default function PublicLayout() {
                   {item.label}
                 </NavLink>
               ))}
-              <Link to="/admin" className="btn btn-outline mt-2 !justify-start">Admin</Link>
+              <Link to="/member" className="btn btn-ghost mt-2 !justify-start"><Icon name="Users" size={16} /> Member portal</Link>
+              <Link to="/admin" className="btn btn-outline mt-1 !justify-start">Admin</Link>
             </motion.nav>
           </motion.div>
         )}
@@ -165,6 +168,10 @@ export default function PublicLayout() {
               <h3 className="mb-5 font-display text-lg text-white">Explore</h3>
               <ul className="space-y-3 text-sm">
                 {links.map((l) => <li key={l.to}><Link className="transition hover:text-amber-200" to={l.to}>{l.label}</Link></li>)}
+                <li><Link className="transition hover:text-amber-200" to="/prayer">Prayer Request</Link></li>
+                <li><Link className="transition hover:text-amber-200" to="/member">Member Portal</Link></li>
+                <li><Link className="transition hover:text-amber-200" to="/bible">Bible Assistant</Link></li>
+                <li><Link className="transition hover:text-amber-200" to="/reading-plan">Reading Plan</Link></li>
               </ul>
             </div>
             <div>

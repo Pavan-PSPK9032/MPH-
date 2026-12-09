@@ -14,6 +14,7 @@ const TABS = [
   { id: 'contact', label: 'Contact & Location', icon: 'MapPin' },
   { id: 'seo', label: 'SEO', icon: 'Search' },
   { id: 'home', label: 'Homepage Content', icon: 'Home' },
+  { id: 'giving', label: 'Giving', icon: 'Gift' },
   { id: 'advanced', label: 'Email & Notifications', icon: 'Mail' }
 ];
 
@@ -67,6 +68,12 @@ export default function SettingsPage() {
         {tab === 'contact' && <div className="grid gap-5 sm:grid-cols-2">{field('Address', 'address')}{field('Phone', 'phone')}{field('Email', 'email', 'email')}{field('Google Maps URL', 'mapsUrl', 'url')}{field('Service times summary', 'serviceTimes')}</div>}
         {tab === 'seo' && <div className="grid gap-5 sm:grid-cols-2">{field('Meta title', 'metaTitle', 'text', '', 'seo')}{field('Keywords', 'keywords', 'text', '', 'seo')}<label className="sm:col-span-2"><span className="admin-label">Meta description</span><textarea rows={4} value={settings.seo?.metaDescription || ''} onChange={(e) => setNested('seo', 'metaDescription', e.target.value)} className="admin-input" /></label></div>}
         {tab === 'home' && <div className="grid gap-5 sm:grid-cols-2">{field('Welcome heading', 'welcomeTitle', 'text', '', 'homepage')}<label className="sm:col-span-2"><span className="admin-label">Welcome text</span><textarea rows={4} value={settings.homepage?.welcomeText || ''} onChange={(e) => setNested('homepage', 'welcomeText', e.target.value)} className="admin-input" /></label>{field('Homepage verse', 'verseText', 'text', '', 'homepage')}{field('Verse reference', 'verseReference', 'text', '', 'homepage')}</div>}
+        {tab === 'giving' && <div className="grid gap-5">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.givingEnabled !== false} onChange={(e) => set('givingEnabled', e.target.checked)} /> Accept online donations on the website</label>
+          <label className="block"><span className="admin-label">Giving note shown on the donation page</span><textarea rows={3} value={settings.givingNote || ''} onChange={(e) => set('givingNote', e.target.value)} className="admin-input" /></label>
+          <label className="block"><span className="admin-label">Bank transfer details (shown after a gift is pledged)</span><textarea rows={5} value={settings.givingBankDetails || ''} onChange={(e) => set('givingBankDetails', e.target.value)} className="admin-input" placeholder="Account name, account number, routing number, reference" /></label>
+          <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">Card payments need <code className="font-mono">STRIPE_SECRET_KEY</code> in the server environment. Pending bank gifts are confirmed in the Donations page. Receipts are generated only after the church office verifies a gift.</p>
+        </div>}
         {tab === 'advanced' && <div className="grid gap-5 sm:grid-cols-2">
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={settings.emailSettings?.enabled || false} onChange={(e) => setNested('emailSettings', 'enabled', e.target.checked)} /> Enable outgoing email (SMTP)</label>
           {field('SMTP host', 'host', 'text', '', 'emailSettings')}{field('SMTP port', 'port', 'number', '', 'emailSettings')}{field('SMTP user', 'user', 'text', '', 'emailSettings')}{field('From address', 'from', 'email', '', 'emailSettings')}

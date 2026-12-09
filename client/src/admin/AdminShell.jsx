@@ -23,12 +23,21 @@ const GROUPS = [
     { to: '/admin/pages', label: 'Pages', icon: 'FileText' },
     { to: '/admin/testimonials', label: 'Testimonials', icon: 'Quote' },
     { to: '/admin/verses', label: 'Bible Verses', icon: 'BookOpen' },
+    { to: '/admin/reading-plans', label: 'Reading Plan', icon: 'BookOpen' },
     { to: '/admin/pastors', label: 'Pastors', icon: 'User' }
+  ]},
+  { label: 'People', items: [
+    { to: '/admin/members', label: 'Members', icon: 'Users' },
+    { to: '/admin/attendance', label: 'Attendance', icon: 'CheckCircle2' },
+    { to: '/admin/volunteers', label: 'Volunteers', icon: 'HandHeart' },
+    { to: '/admin/donations', label: 'Donations', icon: 'Gift' },
+    { to: '/admin/reports', label: 'Reports', icon: 'BarChart3' },
+    { to: '/admin/ai-tools', label: 'AI Tools', icon: 'Sparkles' }
   ]},
   { label: 'Community', items: [
     { to: '/admin/prayer-requests', label: 'Prayer Requests', icon: 'Heart' },
     { to: '/admin/messages', label: 'Contact Messages', icon: 'Mail' },
-    { to: '/admin/users', label: 'Users', icon: 'Users', adminOnly: true }
+    { to: '/admin/users', label: 'Users', icon: 'Lock', adminOnly: true }
   ]},
   { label: 'Design & Settings', items: [
     { to: '/admin/section-builder', label: 'Homepage Builder', icon: 'Layers' },

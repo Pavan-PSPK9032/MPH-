@@ -66,5 +66,7 @@ export const RESOURCE_LABELS = {
   events: 'Events', announcements: 'Announcements', sermons: 'Sermons', ministries: 'Ministries',
   albums: 'Albums', gallery: 'Gallery', prayerRequests: 'Prayer Requests', services: 'Service Schedules',
   verses: 'Bible Verses', pastors: 'Pastors', pages: 'Pages', testimonials: 'Testimonials',
-  messages: 'Contact Messages', sections: 'Homepage Sections', themes: 'Themes', users: 'Users', socialLinks: 'Social Links'
+  messages: 'Contact Messages', sections: 'Homepage Sections', themes: 'Themes', users: 'Users', socialLinks: 'Social Links',
+  members: 'Members', attendance: 'Attendance', donations: 'Donations', registrations: 'Event Registrations',
+  volunteers: 'Volunteers'
 };

@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { User } from './models/index.js';
+import { User, Member } from './models/index.js';
 
 const DEV_SECRET = 'dev-only-secret-change-me-before-deployment';
 
@@ -21,8 +21,14 @@ export function assertAuthConfig() {
 }
 
 export function signToken(user) {
-  return jwt.sign({ id: user._id, role: user.role }, jwtSecret(), {
+  return jwt.sign({ id: user._id, role: user.role, kind: 'staff' }, jwtSecret(), {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d'
+  });
+}
+
+export function signMemberToken(member) {
+  return jwt.sign({ id: member._id, kind: 'member' }, jwtSecret(), {
+    expiresIn: process.env.MEMBER_JWT_EXPIRES_IN || '30d'
   });
 }
 
@@ -42,6 +48,22 @@ export async function protect(req, res, next) {
     const user = await User.findById(decoded.id).select('-password');
     if (!user || !user.active) return res.status(401).json({ message: 'Account is unavailable' });
     req.user = user;
+    next();
+  } catch {
+    return res.status(401).json({ message: 'Invalid or expired session' });
+  }
+}
+
+/** Member (public website) authentication. Staff tokens are rejected here. */
+export async function protectMember(req, res, next) {
+  try {
+    const token = readToken(req);
+    if (!token) return res.status(401).json({ message: 'Please sign in to continue' });
+    const decoded = jwt.verify(token, jwtSecret());
+    if (decoded.kind !== 'member') return res.status(401).json({ message: 'This session is not a member session' });
+    const member = await Member.findById(decoded.id).select('+qrToken');
+    if (!member || member.status !== 'active') return res.status(401).json({ message: 'Member account is unavailable' });
+    req.member = member;
     next();
   } catch {
     return res.status(401).json({ message: 'Invalid or expired session' });

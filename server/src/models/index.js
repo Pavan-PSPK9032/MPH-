@@ -57,6 +57,9 @@ const settingsSchema = new Schema({
   serviceTimes: { type: String, default: '' },
   seo: SEO,
   homepage: { welcomeTitle: String, welcomeText: String, verseText: String, verseReference: String },
+  givingEnabled: { type: Boolean, default: true },
+  givingNote: { type: String, default: '' },
+  givingBankDetails: { type: String, default: '' },
   emailSettings: { enabled: Boolean, host: String, port: Number, user: String, from: String },
   notificationPrefs: { newMessages: { type: Boolean, default: true }, newPrayers: { type: Boolean, default: true }, eventReminders: { type: Boolean, default: true } }
 }, { timestamps: true });
@@ -138,6 +141,8 @@ const sermonSchema = new Schema({
   series: String,
   date: { type: Date, default: now },
   duration: String,
+  transcript: { type: String, default: '' },
+  summary: { type: String, default: '' },
   ...publish,
   order: { type: Number, default: 0 }
 }, { timestamps: true });
@@ -356,6 +361,108 @@ mediaSchema.index({ publicId: 1, provider: 1 });
 
 export const Media = models.Media || model('Media', mediaSchema);
 
+/* ------------------------------ Members ----------------------------- */
+const memberSchema = new Schema({
+  name: { type: String, required: true, trim: true, maxlength: 120 },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true, validate: validator.isEmail },
+  password: { type: String, required: true, select: false },
+  phone: { type: String, default: '', maxlength: 40 },
+  address: { type: String, default: '', maxlength: 300 },
+  birthday: Date,
+  photo: { type: String, default: '' },
+  membershipNo: { type: String, unique: true, trim: true },
+  qrToken: { type: String, unique: true, select: false },
+  status: { type: String, enum: ['active', 'inactive'], default: 'active' },
+  joinedAt: { type: Date, default: now },
+  emergencyContact: { type: String, default: '', maxlength: 200 },
+  notes: { type: String, default: '', maxlength: 2000 },
+  readingProgress: [{ day: Number, completedAt: Date }],
+  lastLogin: Date,
+  resetToken: { type: String, select: false },
+  resetExpires: { type: Date, select: false }
+}, { timestamps: true });
+
+export const Member = models.Member || model('Member', memberSchema);
+
+/* ----------------------------- Attendance --------------------------- */
+const attendanceSchema = new Schema({
+  member: { type: Schema.Types.ObjectId, ref: 'Member', required: true },
+  event: { type: Schema.Types.ObjectId, ref: 'Event' },
+  eventName: { type: String, default: 'Church service' },
+  method: { type: String, enum: ['manual', 'qr', 'self'], default: 'manual' },
+  date: { type: Date, default: now },
+  recordedBy: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+attendanceSchema.index({ member: 1, date: -1 });
+attendanceSchema.index({ event: 1, date: -1 });
+
+export const Attendance = models.Attendance || model('Attendance', attendanceSchema);
+
+/* -------------------------- Event registrations --------------------- */
+const registrationSchema = new Schema({
+  member: { type: Schema.Types.ObjectId, ref: 'Member', required: true },
+  event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
+  status: { type: String, enum: ['registered', 'cancelled', 'attended'], default: 'registered' },
+  guests: { type: Number, default: 0, min: 0, max: 20 }
+}, { timestamps: true });
+registrationSchema.index({ member: 1, event: 1 }, { unique: true });
+registrationSchema.index({ event: 1, status: 1 });
+
+export const Registration = models.Registration || model('Registration', registrationSchema);
+
+/* ------------------------------ Donations --------------------------- */
+const donationSchema = new Schema({
+  donorName: { type: String, default: 'Anonymous', maxlength: 120 },
+  email: { type: String, default: '', lowercase: true, trim: true, validate: (v) => !v || validator.isEmail(v) },
+  phone: { type: String, default: '', maxlength: 40 },
+  member: { type: Schema.Types.ObjectId, ref: 'Member' },
+  amount: { type: Number, required: true, min: 1 },
+  currency: { type: String, default: 'usd', lowercase: true, maxlength: 3 },
+  purpose: { type: String, default: 'General fund', maxlength: 120 },
+  method: { type: String, enum: ['card', 'bank', 'cash', 'other'], default: 'card' },
+  reference: { type: String, required: true, unique: true },
+  status: { type: String, enum: ['pending', 'verified', 'rejected'], default: 'pending' },
+  provider: { type: String, default: '' },
+  providerRef: { type: String, default: '' },
+  receiptNo: { type: String, default: '' },
+  anonymous: { type: Boolean, default: false },
+  note: { type: String, default: '', maxlength: 1000 },
+  verifiedAt: Date,
+  verifiedBy: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+donationSchema.index({ status: 1, createdAt: -1 });
+donationSchema.index({ member: 1, createdAt: -1 });
+
+export const Donation = models.Donation || model('Donation', donationSchema);
+
+/* ------------------------------ Volunteers -------------------------- */
+const volunteerSchema = new Schema({
+  name: { type: String, required: true, trim: true, maxlength: 120 },
+  email: { type: String, default: '', lowercase: true, trim: true, validate: (v) => !v || validator.isEmail(v) },
+  phone: { type: String, default: '', maxlength: 40 },
+  ministry: { type: String, default: 'General' },
+  availability: { type: String, default: '' },
+  skills: { type: String, default: '' },
+  status: { type: String, enum: ['new', 'active', 'paused'], default: 'new' },
+  notes: { type: String, default: '' }
+}, { timestamps: true });
+volunteerSchema.index({ status: 1, createdAt: -1 });
+
+export const Volunteer = models.Volunteer || model('Volunteer', volunteerSchema);
+
+/* ---------------------------- Reading plan -------------------------- */
+const readingPlanSchema = new Schema({
+  day: { type: Number, required: true, unique: true, min: 1, max: 366 },
+  title: { type: String, required: true, maxlength: 160 },
+  passages: { type: String, required: true, maxlength: 300 },
+  description: { type: String, default: '', maxlength: 1000 },
+  published: { type: Boolean, default: true },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+readingPlanSchema.index({ published: 1, day: 1 });
+
+export const ReadingPlan = models.ReadingPlan || model('ReadingPlan', readingPlanSchema);
+
 /* ------------------------------ Indexes ----------------------------- */
 // Query indexes for the public site and admin lists (unique slug/email/key
 // indexes are already declared on the fields themselves).
@@ -382,10 +489,13 @@ socialSchema.index({ enabled: 1, order: 1 });
 themeSchema.index({ active: 1, order: 1 });
 activitySchema.index({ createdAt: -1 });
 
+memberSchema.index({ status: 1, createdAt: -1 });
+memberSchema.index({ name: 'text', email: 'text' });
+
 export const RESOURCE_MODELS = {
   events: Event, announcements: Announcement, sermons: Sermon, ministries: Ministry,
   albums: Album, gallery: Gallery, prayerRequests: PrayerRequest, services: Service,
   verses: Verse, pastors: Pastor, pages: Page, testimonials: Testimonial,
   messages: Message, sections: Section, themes: Theme, socialLinks: SocialLink,
-  notifications: Notification
+  notifications: Notification, volunteers: Volunteer, readingPlans: ReadingPlan
 };

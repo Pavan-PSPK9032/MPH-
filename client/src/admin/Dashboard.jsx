@@ -8,12 +8,13 @@ import { api } from '../lib/api';
 import { formatDate } from '../components/SectionRenderer';
 
 const STAT_CARDS = [
+  { key: 'members', label: 'Members', icon: 'Users', color: 'from-emerald-400 to-teal-600', to: '/admin/members' },
+  { key: 'attendance', label: 'Attendance records', icon: 'CheckCircle2', color: 'from-sky-400 to-blue-600', to: '/admin/attendance' },
+  { key: 'donations', label: 'Donations', icon: 'Gift', color: 'from-amber-400 to-orange-500', to: '/admin/donations' },
   { key: 'events', label: 'Total Events', icon: 'CalendarDays', color: 'from-amber-400 to-orange-500', to: '/admin/events' },
   { key: 'sermons', label: 'Total Sermons', icon: 'BookOpen', color: 'from-violet-400 to-purple-600', to: '/admin/sermons' },
-  { key: 'announcements', label: 'Announcements', icon: 'Megaphone', color: 'from-sky-400 to-blue-600', to: '/admin/announcements' },
-  { key: 'gallery', label: 'Gallery Images', icon: 'Image', color: 'from-emerald-400 to-teal-600', to: '/admin/gallery' },
-  { key: 'ministries', label: 'Ministries', icon: 'Heart', color: 'from-rose-400 to-pink-600', to: '/admin/ministries' },
-  { key: 'prayerRequests', label: 'Prayer Requests', icon: 'HandHeart', color: 'from-indigo-400 to-indigo-600', to: '/admin/prayer-requests' },
+  { key: 'volunteers', label: 'Volunteers', icon: 'HandHeart', color: 'from-rose-400 to-pink-600', to: '/admin/volunteers' },
+  { key: 'prayerRequests', label: 'Prayer Requests', icon: 'Heart', color: 'from-indigo-400 to-indigo-600', to: '/admin/prayer-requests' },
   { key: 'messages', label: 'Messages', icon: 'Mail', color: 'from-cyan-400 to-cyan-600', to: '/admin/messages' }
 ];
 

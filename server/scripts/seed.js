@@ -5,18 +5,18 @@ import { connectDB, closeDB } from '../src/db.js';
 import {
   User, Settings, Theme, Event, Announcement, Sermon, Ministry, Album, Gallery,
   PrayerRequest, Service, Verse, Pastor, Page, Testimonial, Message, Section,
-  SocialLink, Notification, Activity
+  SocialLink, Notification, Activity, Volunteer, ReadingPlan
 } from '../src/models/index.js';
 import { THEME_PRESETS } from '../src/constants.js';
 
 const img = (id, w = 1400) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 const IMG = {
-  hero: img('photo-1507692049790-de05890cb463', 1920),
+  hero: img('photo-1478147427282-58a87a120781', 1920),
   interior: img('photo-1438032005730-c779502df39b'),
   worship: img('photo-1511632765486-a01980e01a18'),
   crowd: img('photo-1478147427282-58a87a120781'),
-  prayer: img('photo-1529007196864-5156f055ced0'),
-  bible: img('photo-1509087369815-de01d5fcb835'),
+  prayer: img('photo-1511632765486-a01980e01a18'),
+  bible: img('photo-1438032005730-c779502df39b'),
   community: img('photo-1445445290350-18a3b86c2e5d'),
   youth: img('photo-1535859119010-c2a5b0a0e5f9')
 };
@@ -53,7 +53,8 @@ async function main() {
     Announcement.deleteMany({}), Sermon.deleteMany({}), Ministry.deleteMany({}), Album.deleteMany({}),
     Gallery.deleteMany({}), PrayerRequest.deleteMany({}), Service.deleteMany({}), Verse.deleteMany({}),
     Pastor.deleteMany({}), Page.deleteMany({}), Testimonial.deleteMany({}), Message.deleteMany({}),
-    Section.deleteMany({}), SocialLink.deleteMany({}), Notification.deleteMany({}), Activity.deleteMany({})
+    Section.deleteMany({}), SocialLink.deleteMany({}), Notification.deleteMany({}), Activity.deleteMany({}),
+    Volunteer.deleteMany({}), ReadingPlan.deleteMany({})
   ]);
 
   const users = [{
@@ -81,6 +82,9 @@ async function main() {
     phone: '+1 (217) 555-0147', email: 'hello@gracecommunity.org',
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=1427+Riverside+Avenue+Springfield+IL',
     serviceTimes: 'Sundays 9:00 AM & 11:00 AM • Wednesdays 7:00 PM',
+    givingEnabled: true,
+    givingNote: 'Your generosity supports worship, outreach and care in our city.',
+    givingBankDetails: 'Grace Community Church\nAccount: 000123456789\nRouting: 021000021\nReference: use the donation reference',
     seo: { metaTitle: 'Grace Community Church', metaDescription: 'A welcoming church community in Springfield, IL. Join us for worship, growth and belonging.', keywords: 'church, worship, sermons, Springfield, faith, community' },
     homepage: {
       welcomeTitle: 'A family of faith, growing together',
@@ -188,6 +192,28 @@ async function main() {
     { key: 'gallery', type: 'gallery', title: 'Life at Grace', description: 'Moments we share together.', order: 8, visible: true },
     { key: 'prayer', type: 'prayer', title: 'We Are Here to Pray', description: 'Share your request with our prayer team.', image: IMG.prayer, order: 9, visible: true },
     { key: 'contact', type: 'contact', title: 'Come Say Hello', description: 'We would love to hear from you.', order: 10, visible: true }
+  ]);
+
+  await ReadingPlan.insertMany([
+    { day: 1, title: 'Creation and the beginning', passages: 'Genesis 1–2; Psalm 1', description: 'God speaks the world into being and calls it good.' },
+    { day: 2, title: 'The fall and the promise', passages: 'Genesis 3; Romans 5:12–21', description: 'Sin enters, and God promises rescue.' },
+    { day: 3, title: 'Noah and the covenant', passages: 'Genesis 6–8; Matthew 24:36–44', description: 'God preserves a family and makes a covenant.' },
+    { day: 4, title: 'The call of Abraham', passages: 'Genesis 12; Hebrews 11:1–10', description: 'Faith follows God into an unknown future.' },
+    { day: 5, title: 'The burning bush', passages: 'Exodus 3; John 8:48–59', description: 'God reveals his name and calls Moses.' },
+    { day: 6, title: 'Crossing the sea', passages: 'Exodus 14; 1 Corinthians 10:1–13', description: 'God delivers his people and warns against unbelief.' },
+    { day: 7, title: 'The Ten Commandments', passages: 'Exodus 20; Matthew 22:34–40', description: 'God teaches his people to love him and neighbour.' },
+    { day: 8, title: 'The Lord is my shepherd', passages: 'Psalm 23; John 10:1–18', description: 'Jesus is the good shepherd who lays down his life.' },
+    { day: 9, title: 'Confession and forgiveness', passages: 'Psalm 51; 1 John 1:5–10', description: 'God cleanses those who confess their sin.' },
+    { day: 10, title: 'The suffering servant', passages: 'Isaiah 53; Acts 8:26–40', description: 'The gospel opens the deepest promises of scripture.' },
+    { day: 11, title: 'Plans for hope', passages: 'Jeremiah 29:1–14; 1 Peter 1:1–12', description: 'God is faithful even in exile.' },
+    { day: 12, title: 'Salt and light', passages: 'Matthew 5:1–16; James 1:2–12', description: 'Faith shapes how we live in the world.' },
+    { day: 13, title: 'The lost son comes home', passages: 'Luke 15:11–32; Romans 8:31–39', description: 'Nothing can separate us from the love of God.' },
+    { day: 14, title: 'The Word became flesh', passages: 'John 1:1–18; Philippians 2:1–11', description: 'Jesus is God with us, humble and exalted.' }
+  ]);
+
+  await Volunteer.insertMany([
+    { name: 'Josh Carter', email: 'josh@gracecommunity.org', phone: '+1 (217) 555-0119', ministry: 'Youth Ministry', availability: 'Fridays and Sundays', skills: 'Teaching, event planning', status: 'active' },
+    { name: 'Sarah Kim', email: 'sarah@gracecommunity.org', phone: '+1 (217) 555-0132', ministry: 'Children’s Ministry', availability: 'Sunday mornings', skills: 'Child care, crafts', status: 'active' }
   ]);
 
   await Notification.insertMany([

@@ -1,20 +1,28 @@
 const TOKEN_KEY = 'gcc_token';
+const MEMBER_TOKEN_KEY = 'gcc_member_token';
 
 // Production builds use VITE_API_BASE_URL (the API origin, optionally ending in
 // /api). VITE_API_URL is still accepted for existing deployments.
 const rawBase = String(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '')
   .trim()
   .replace(/\/+$/, '');
-const API_BASE = !rawBase ? '' : /\/api$/i.test(rawBase) ? rawBase : `${rawBase}/api`;
+// No configured origin means same-origin requests; the API always lives under /api
+// (Vite proxies /api in development, Express serves it in production).
+const API_BASE = !rawBase ? '/api' : /\/api$/i.test(rawBase) ? rawBase : `${rawBase}/api`;
 
 export const apiOrigin = API_BASE;
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
 export const setToken = (token) => token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
+export const getMemberToken = () => localStorage.getItem(MEMBER_TOKEN_KEY);
+export const setMemberToken = (token) => token ? localStorage.setItem(MEMBER_TOKEN_KEY, token) : localStorage.removeItem(MEMBER_TOKEN_KEY);
+
+// Member routes use the member token, staff routes use the admin token.
+const tokenFor = (path) => (/^\/member\//.test(path) ? getMemberToken() : getToken());
 
 async function request(path, options = {}) {
   const { body, headers = {}, method = 'GET', ...rest } = options;
-  const token = getToken();
+  const token = tokenFor(path);
   const isForm = body instanceof FormData;
   const res = await fetch(`${API_BASE}${path}`, {
     method,
@@ -29,7 +37,9 @@ async function request(path, options = {}) {
   let data;
   try { data = await res.json(); } catch { data = { message: 'Unable to reach the server' }; }
   if (!res.ok) {
-    if (res.status === 401 && !path.startsWith('/auth')) setToken(null);
+    if (res.status === 401 && !path.startsWith('/auth')) {
+      if (/^\/member\//.test(path)) setMemberToken(null); else setToken(null);
+    }
     const error = new Error(data.message || `Request failed (${res.status})`);
     error.status = res.status;
     error.data = data;
@@ -38,12 +48,32 @@ async function request(path, options = {}) {
   return data;
 }
 
+const download = async (path, filename) => {
+  const token = tokenFor(path);
+  const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) {
+    let message = 'Download failed';
+    try { message = (await res.json()).message || message; } catch { /* ignore */ }
+    throw new Error(message);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};
+
 export const api = {
   get: (path, opts) => request(path, { ...opts, method: 'GET' }),
   post: (path, body, opts) => request(path, { ...opts, method: 'POST', body }),
   patch: (path, body, opts) => request(path, { ...opts, method: 'PATCH', body }),
   put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body }),
   del: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+  download,
   upload: (files) => {
     const form = new FormData();
     (Array.isArray(files) ? files : [files]).forEach((f) => form.append('files', f));
