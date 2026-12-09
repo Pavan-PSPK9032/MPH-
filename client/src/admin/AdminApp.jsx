@@ -14,6 +14,7 @@ import DonationsPage from './DonationsPage';
 import AttendancePage from './AttendancePage';
 import ReportsPage from './ReportsPage';
 import AiToolsPage from './AiToolsPage';
+import LanguagesPage from './LanguagesPage';
 import { useAuth } from '../store/auth';
 import { Spinner } from '../components/ui';
 
@@ -49,6 +50,7 @@ export default function AdminApp() {
         <Route path="themes" element={<ThemeStudio />} />
         <Route path="theme-manager" element={<ThemeManagerPage />} />
         <Route path="section-builder" element={<SectionBuilder />} />
+        <Route path="languages" element={<LanguagesPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>

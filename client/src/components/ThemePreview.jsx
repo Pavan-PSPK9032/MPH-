@@ -19,7 +19,7 @@ export default function ThemePreview({ theme, tokens: rawTokens, compact = false
       <div className="flex items-center justify-between px-4 py-3" style={{ background: c.header, color: readableOn(c.header), borderBottom: `1px solid ${c.border}` }}>
         <span className="flex items-center gap-2 text-xs font-bold" style={{ fontFamily: `'${tokens.fonts.heading}', serif` }}>
           <span className="inline-block h-4 w-4 rounded" style={{ background: c.primary }} />
-          Grace Church
+          Maranatha Prayer House
         </span>
         <span className="hidden gap-2 text-[0.55rem] opacity-80 sm:flex"><span>Home</span><span>Events</span><span>Give</span></span>
       </div>
@@ -41,7 +41,7 @@ export default function ThemePreview({ theme, tokens: rawTokens, compact = false
           ))}
         </div>
       )}
-      <div className="px-4 py-2 text-[0.5rem]" style={{ background: c.footer, color: readableOn(c.footer) }}>© Grace Community Church</div>
+      <div className="px-4 py-2 text-[0.5rem]" style={{ background: c.footer, color: readableOn(c.footer) }}>© Maranatha Prayer House</div>
     </div>
   );
 }

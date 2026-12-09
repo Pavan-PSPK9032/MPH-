@@ -6,6 +6,8 @@ import { Spinner } from '../components/ui';
 import { useAuth } from '../store/auth';
 import { useToast } from '../store/toast';
 import { api } from '../lib/api';
+import LanguageSwitcher from '../components/LanguageSwitcher';
+import { useI18n } from '../i18n';
 
 const GROUPS = [
   { label: 'Overview', items: [
@@ -42,6 +44,7 @@ const GROUPS = [
   { label: 'Design & Settings', items: [
     { to: '/admin/section-builder', label: 'Homepage Builder', icon: 'Layers' },
     { to: '/admin/theme-manager', label: 'Theme Manager', icon: 'Palette' },
+    { to: '/admin/languages', label: 'admin.languages', icon: 'Globe' },
     { to: '/admin/themes', label: 'Theme Studio', icon: 'Sparkles' },
     { to: '/admin/social-links', label: 'Social Links', icon: 'Share2' },
     { to: '/admin/settings', label: 'Settings', icon: 'Settings', adminOnly: true }
@@ -54,6 +57,7 @@ export default function AdminShell() {
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
   const { user, logout, refreshUser } = useAuth();
+  const { t } = useI18n();
   const push = useToast((s) => s.push);
   const navigate = useNavigate();
   const location = useLocation();
@@ -77,7 +81,7 @@ export default function AdminShell() {
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-yellow-600 text-slate-900"><Icon name="Cross" size={22} /></div>
-        <div><p className="font-display text-base leading-tight text-white">Grace Church</p><p className="text-[0.6rem] uppercase tracking-[0.2em] text-amber-300/80">Admin Studio</p></div>
+        <div><p className="font-display text-base leading-tight text-white">{t('brand.name')}</p><p className="text-[0.6rem] uppercase tracking-[0.2em] text-amber-300/80">{t('admin.title')}</p></div>
         <button onClick={() => setSidebar(false)} className="ml-auto text-white/50 lg:hidden"><Icon name="X" size={20} /></button>
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
@@ -88,7 +92,7 @@ export default function AdminShell() {
               {group.items.filter((item) => !item.adminOnly || user?.role === 'admin').map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setSidebar(false)}
                   className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.83rem] font-medium transition ${isActive ? 'bg-amber-400/15 text-amber-200' : 'text-white/60 hover:bg-white/5 hover:text-white'}`}>
-                  <Icon name={item.icon} size={17} /> {item.label}
+                  <Icon name={item.icon} size={17} /> {item.label.includes('.') ? t(item.label) : item.label}
                 </NavLink>
               ))}
             </div>
@@ -97,7 +101,7 @@ export default function AdminShell() {
       </nav>
       <div className="border-t border-white/10 p-3">
         <a href="/" target="_blank" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.83rem] text-white/60 transition hover:bg-white/5 hover:text-white"><Icon name="ExternalLink" size={17} /> View website</a>
-        <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[0.83rem] text-white/60 transition hover:bg-white/5 hover:text-white"><Icon name="LogOut" size={17} /> Sign out</button>
+        <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[0.83rem] text-white/60 transition hover:bg-white/5 hover:text-white"><Icon name="LogOut" size={17} /> {t('admin.signOut')}</button>
       </div>
     </div>
   );
@@ -113,9 +117,10 @@ export default function AdminShell() {
       <div className="lg:pl-64">
         <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#101624]/85 sm:px-6">
           <button onClick={() => setSidebar(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden dark:text-white"><Icon name="Menu" size={21} /></button>
-          <div className="hidden sm:block"><p className="text-sm font-semibold">Church Admin</p><p className="text-[0.68rem] text-slate-500 dark:text-slate-400">Manage your digital ministry</p></div>
+          <div className="hidden sm:block"><p className="text-sm font-semibold">{t('admin.churchAdmin')}</p><p className="text-[0.68rem] text-slate-500 dark:text-slate-400">{t('admin.manage')}</p></div>
           <div className="ml-auto flex items-center gap-2">
-            <a href="/" target="_blank" className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-amber-400 hover:text-amber-600 sm:flex dark:border-white/10 dark:text-slate-300"><Icon name="ExternalLink" size={15} /> Website preview</a>
+            <a href="/" target="_blank" className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-amber-400 hover:text-amber-600 sm:flex dark:border-white/10 dark:text-slate-300"><Icon name="ExternalLink" size={15} /> {t('admin.websitePreview')}</a>
+            <LanguageSwitcher compact />
             <div className="relative">
               <button onClick={() => setNotifOpen((v) => !v)} className="relative rounded-lg p-2.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"><Icon name="Bell" size={19} />
                 {unread > 0 && <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[0.58rem] font-bold text-white">{unread}</span>}

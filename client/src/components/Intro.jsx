@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { api } from '../lib/api';
 import { useMember } from '../store/member';
+import { useI18n } from '../i18n';
 
 /**
  * Cinematic splash screen.
@@ -34,6 +35,7 @@ async function loadConfig() {
 }
 
 export default function Intro({ onFinish, force = false }) {
+  const { t } = useI18n();
   const member = useMember((s) => s.member);
   const reduced = useReducedMotion();
   const [config, setConfig] = useState(null);
@@ -94,7 +96,7 @@ export default function Intro({ onFinish, force = false }) {
         exit={{ opacity: 0 }}
         role="dialog"
         aria-modal="true"
-        aria-label="Welcome intro"
+        aria-label={t('splash.aria')}
         style={{ perspective: '1200px' }}
       >
         {/* Media layer with a slow cinematic push-in */}
@@ -165,7 +167,7 @@ export default function Intro({ onFinish, force = false }) {
               transition={{ delay: 0.5, duration: 1.2 }}
               className="mt-7 text-[0.62rem] font-semibold uppercase tracking-[0.24em] text-amber-200/85 sm:text-xs"
             >
-              Welcome
+              {t('splash.welcome')}
             </motion.p>
           )}
           <motion.h1
@@ -174,7 +176,7 @@ export default function Intro({ onFinish, force = false }) {
             transition={{ delay: 0.7, duration: 1.1 }}
             className="mt-3 max-w-4xl font-display text-4xl leading-tight drop-shadow-[0_10px_30px_rgba(0,0,0,0.55)] sm:text-6xl lg:text-7xl"
           >
-            {title || 'Grace Community Church'}
+            {title || t('brand.name')}
           </motion.h1>
           {subtitle && (
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.05, duration: 1 }} className="mt-5 max-w-xl text-sm text-white/75 sm:text-base">
@@ -183,7 +185,7 @@ export default function Intro({ onFinish, force = false }) {
           )}
           {mediaFailed && (
             <p className="mt-6 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs text-white/70 backdrop-blur">
-              The intro media could not load. The website is ready below.
+              {t('splash.mediaError')}
             </p>
           )}
         </div>
@@ -193,7 +195,7 @@ export default function Intro({ onFinish, force = false }) {
             onClick={finishNow}
             className="absolute right-4 top-4 z-20 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-4 py-2 text-xs font-medium text-white/85 backdrop-blur transition hover:bg-white/20 sm:right-8 sm:top-8"
           >
-            Skip intro
+            {t('splash.skip')}
           </button>
         )}
 

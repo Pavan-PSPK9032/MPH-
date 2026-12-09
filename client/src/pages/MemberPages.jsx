@@ -11,6 +11,7 @@ import { useMember } from '../store/member';
 import { useTheme } from '../store/theme';
 import { useAuth } from '../store/auth';
 import { useToast } from '../store/toast';
+import { useI18n } from '../i18n';
 
 const money = (amount, currency = 'usd') => {
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: String(currency).toUpperCase() }).format(Number(amount) || 0); }
@@ -40,6 +41,7 @@ function GoogleSignIn({ clientId, onCredential }) {
 }
 
 export function MemberAuth() {
+  const { t } = useI18n();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '', terms: false, remember: true });
   const [message, setMessage] = useState('');
@@ -65,8 +67,8 @@ export function MemberAuth() {
     if (mode === 'login') {
       ok = await login(form.email, form.password, form.remember);
     } else if (mode === 'register') {
-      if (form.password !== form.confirm) { setBusy(false); setError('The two passwords do not match.'); return; }
-      if (!form.terms) { setBusy(false); setError('Please accept the terms to create an account.'); return; }
+      if (form.password !== form.confirm) { setBusy(false); setError(t('auth.passwordMismatch')); return; }
+      if (!form.terms) { setBusy(false); setError(t('auth.termsRequired')); return; }
       ok = await register({ name: form.name, email: form.email, password: form.password, phone: form.phone, termsAccepted: true }, form.remember);
     } else {
       try {
@@ -93,48 +95,48 @@ export function MemberAuth() {
       <div className="relative mx-auto max-w-md px-5">
         <div className="text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg"><Icon name="Users" size={26} /></span>
-          <h1 className="mt-4 font-display text-4xl">{mode === 'login' ? 'Member sign in' : mode === 'register' ? 'Join the family' : 'Reset your password'}</h1>
-          <p className="mt-2 text-sm text-muted">{mode === 'login' ? 'Access your membership card, events, giving and your own themes.' : mode === 'register' ? 'Create your member account in a minute.' : 'We will send a reset link to your email.'}</p>
+          <h1 className="mt-4 font-display text-4xl">{mode === 'login' ? t('auth.signInTitle') : mode === 'register' ? t('auth.registerTitle') : t('auth.forgotTitle')}</h1>
+          <p className="mt-2 text-sm text-muted">{mode === 'login' ? t('auth.signInHint') : mode === 'register' ? t('auth.registerHint') : t('auth.forgotHint')}</p>
         </div>
 
         <form onSubmit={submit} className="card mt-8 space-y-4 p-7" noValidate>
           {mode !== 'forgot' && googleClientId && (
             <div>
               <GoogleSignIn clientId={googleClientId} onCredential={onGoogle} />
-              <div className="my-4 flex items-center gap-3 text-[0.68rem] uppercase tracking-widest text-muted"><span className="h-px flex-1 bg-[color-mix(in_srgb,var(--muted)_25%,transparent)]" /> or use email <span className="h-px flex-1 bg-[color-mix(in_srgb,var(--muted)_25%,transparent)]" /></div>
+              <div className="my-4 flex items-center gap-3 text-[0.68rem] uppercase tracking-widest text-muted"><span className="h-px flex-1 bg-[color-mix(in_srgb,var(--muted)_25%,transparent)]" /> {t('common.orUseEmail')} <span className="h-px flex-1 bg-[color-mix(in_srgb,var(--muted)_25%,transparent)]" /></div>
             </div>
           )}
-          {mode === 'register' && <label className="block"><span className="admin-label">Full name</span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="admin-input" autoComplete="name" /></label>}
-          <label className="block"><span className="admin-label">Email</span><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="admin-input" autoComplete="email" /></label>
-          {mode === 'register' && <label className="block"><span className="admin-label">Phone number</span><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="admin-input" autoComplete="tel" /></label>}
+          {mode === 'register' && <label className="block"><span className="admin-label">{t('auth.fullName')}</span><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="admin-input" autoComplete="name" /></label>}
+          <label className="block"><span className="admin-label">{t('auth.email')}</span><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="admin-input" autoComplete="email" /></label>
+          {mode === 'register' && <label className="block"><span className="admin-label">{t('auth.phone')}</span><input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="admin-input" autoComplete="tel" /></label>}
           {mode !== 'forgot' && (
-            <label className="block"><span className="admin-label">Password</span>
+            <label className="block"><span className="admin-label">{t('auth.password')}</span>
               <div className="relative">
                 <input required minLength={8} type={showPassword ? 'text' : 'password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="admin-input pr-11" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-muted hover:text-ink" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <Icon name="EyeOff" size={16} /> : <Icon name="Eye" size={16} />}</button>
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-muted hover:text-ink" aria-label={showPassword ? t('common.hidePassword') : t('common.showPassword')}>{showPassword ? <Icon name="EyeOff" size={16} /> : <Icon name="Eye" size={16} />}</button>
               </div>
             </label>
           )}
           {mode === 'register' && (
             <>
-              <label className="block"><span className="admin-label">Confirm password</span><input required minLength={8} type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} className="admin-input" autoComplete="new-password" /></label>
-              <label className="flex items-start gap-2 text-xs text-muted"><input required type="checkbox" checked={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.checked })} className="mt-0.5" /> <span>I accept the church privacy notice and the terms of use for my member account.</span></label>
+              <label className="block"><span className="admin-label">{t('auth.confirm')}</span><input required minLength={8} type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} className="admin-input" autoComplete="new-password" /></label>
+              <label className="flex items-start gap-2 text-xs text-muted"><input required type="checkbox" checked={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.checked })} className="mt-0.5" /> <span>{t('auth.terms')}</span></label>
             </>
           )}
           {mode === 'login' && (
-            <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={form.remember} onChange={(e) => setForm({ ...form, remember: e.target.checked })} /> Keep me signed in on this device</label>
+            <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" checked={form.remember} onChange={(e) => setForm({ ...form, remember: e.target.checked })} /> {t('auth.remember')}</label>
           )}
           {error && <p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-600">{error}</p>}
           {message && <p className="rounded-lg bg-[color-mix(in_srgb,var(--secondary)_55%,transparent)] p-3 text-sm text-muted">{message}</p>}
-          <button disabled={busy} className="btn btn-primary w-full">{busy ? <Spinner size={16} /> : <>{mode === 'login' ? 'Sign in' : mode === 'register' ? 'Create account' : 'Send reset link'} <Icon name="ArrowRight" size={16} /></>}</button>
+          <button disabled={busy} className="btn btn-primary w-full">{busy ? <Spinner size={16} /> : <>{mode === 'login' ? t('auth.signIn') : mode === 'register' ? t('auth.createAccount') : t('auth.sendReset')} <Icon name="ArrowRight" size={16} /></>}</button>
           <div className="flex items-center justify-between text-xs">
             <button type="button" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError(''); setMessage(''); }} className="text-primary hover:underline">
-              {mode === 'register' ? 'I already have an account' : mode === 'forgot' ? 'Back to sign in' : 'Create an account'}
+              {mode === 'register' ? t('auth.haveAccount') : mode === 'forgot' ? t('auth.backToSignIn') : t('auth.createOne')}
             </button>
-            {mode === 'login' && <button type="button" onClick={() => { setMode('forgot'); setError(''); }} className="text-muted hover:text-ink">Forgot password?</button>}
+            {mode === 'login' && <button type="button" onClick={() => { setMode('forgot'); setError(''); }} className="text-muted hover:text-ink">{t('auth.forgot')}</button>}
           </div>
         </form>
-        <p className="mt-6 text-center text-xs text-muted">Church staff? <Link to="/admin" className="text-primary underline">Open the admin portal</Link></p>
+        <p className="mt-6 text-center text-xs text-muted">{t('auth.staff')} <Link to="/admin" className="text-primary underline">{t('auth.openAdmin')}</Link></p>
       </div>
     </section>
   );
@@ -147,6 +149,7 @@ export function MemberPortal() {
 }
 
 function QrCard({ card }) {
+  const { t } = useI18n();
   const [qr, setQr] = useState('');
   useEffect(() => {
     if (!card?.checkInUrl) { setQr(''); return; }
@@ -159,37 +162,38 @@ function QrCard({ card }) {
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#101624] via-[#1b2438] to-[#3b2f14] p-6 text-white shadow-2xl">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-[0.6rem] uppercase tracking-[0.25em] text-amber-300/80">Grace Community Church</p>
+          <p className="text-[0.6rem] uppercase tracking-[0.25em] text-amber-300/80">{t('brand.name')}</p>
           <h3 className="mt-1 font-display text-2xl">{card.name}</h3>
           <p className="text-xs text-white/60">{card.membershipNo}</p>
         </div>
         <Icon name="Cross" size={26} className="text-amber-300" />
       </div>
       <div className="mt-5 flex items-center gap-4 rounded-xl bg-white p-3">
-        {qr ? <img src={qr} alt="Membership QR code" className="h-28 w-28" /> : <div className="skeleton h-28 w-28" />}
+        {qr ? <img src={qr} alt={t('member.qrAlt')} className="h-28 w-28" /> : <div className="skeleton h-28 w-28" />}
         <div className="text-slate-900">
-          <p className="text-[0.6rem] font-bold uppercase tracking-widest text-slate-500">Digital member card</p>
-          <p className="mt-1 text-xs text-slate-600">Show this code to a staff member to record your attendance.</p>
-          <p className="mt-2 text-[0.62rem] text-slate-400">Member since {formatDate(card.joinedAt)}</p>
+          <p className="text-[0.6rem] font-bold uppercase tracking-widest text-slate-500">{t('member.digitalCard')}</p>
+          <p className="mt-1 text-xs text-slate-600">{t('member.cardHint')}</p>
+          <p className="mt-2 text-[0.62rem] text-slate-400">{t('member.memberSince')} {formatDate(card.joinedAt)}</p>
         </div>
       </div>
-      <button onClick={() => window.print()} className="mt-4 w-full rounded-lg border border-white/20 py-2 text-xs text-white/80 transition hover:bg-white/10"><Icon name="Download" size={13} className="mr-1.5 inline" /> Print card</button>
+      <button onClick={() => window.print()} className="mt-4 w-full rounded-lg border border-white/20 py-2 text-xs text-white/80 transition hover:bg-white/10"><Icon name="Download" size={13} className="mr-1.5 inline" /> {t('member.printCard')}</button>
     </div>
   );
 }
 
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: 'LayoutDashboard' },
-  { id: 'card', label: 'My card', icon: 'Users' },
-  { id: 'events', label: 'Events', icon: 'CalendarDays' },
-  { id: 'attendance', label: 'Attendance', icon: 'CheckCircle2' },
-  { id: 'giving', label: 'Giving', icon: 'Gift' },
-  { id: 'prayer', label: 'Prayer', icon: 'HandHeart' },
-  { id: 'theme', label: 'Theme Studio', icon: 'Palette' },
-  { id: 'profile', label: 'Profile', icon: 'Settings' }
+  { id: 'overview', label: 'member.overview', icon: 'LayoutDashboard' },
+  { id: 'card', label: 'member.card', icon: 'Users' },
+  { id: 'events', label: 'member.events', icon: 'CalendarDays' },
+  { id: 'attendance', label: 'member.attendance', icon: 'CheckCircle2' },
+  { id: 'giving', label: 'member.giving', icon: 'Gift' },
+  { id: 'prayer', label: 'member.prayer', icon: 'HandHeart' },
+  { id: 'theme', label: 'member.theme', icon: 'Palette' },
+  { id: 'profile', label: 'member.profile', icon: 'Settings' }
 ];
 
 export function MemberDashboard() {
+  const { t } = useI18n();
   const { member, logout, token, setMember } = useMember();
   const [tab, setTab] = useState('overview');
   const [data, setData] = useState(null);
@@ -293,7 +297,7 @@ export function MemberDashboard() {
     } catch (err) { push(err.message, 'error'); } finally { setPhotoBusy(false); }
   };
 
-  if (error) return <div className="mx-auto max-w-3xl px-5 py-24"><EmptyState title="Could not load your dashboard" message={error} icon="Users" action={<button onClick={load} className="btn btn-primary">Try again</button>} /></div>;
+  if (error) return <div className="mx-auto max-w-3xl px-5 py-24"><EmptyState title={t('member.loadError')} message={error} icon="Users" action={<button onClick={load} className="btn btn-primary">{t('common.tryAgain')}</button>} /></div>;
   if (!data) return <div className="flex min-h-[70vh] items-center justify-center"><Spinner size={30} /></div>;
 
   return (
@@ -301,18 +305,18 @@ export function MemberDashboard() {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="eyebrow">Member Portal</span>
-            <h1 className="mt-2 font-display text-3xl sm:text-4xl">Welcome, {member?.name?.split(' ')[0] || 'friend'}</h1>
+            <span className="eyebrow">{t('member.portal')}</span>
+            <h1 className="mt-2 font-display text-3xl sm:text-4xl">{t('member.welcome', { name: member?.name?.split(' ')[0] || t('member.friend') })}</h1>
             <p className="mt-1 text-sm text-muted">{member?.membershipNo} · {member?.email}</p>
           </div>
-          <button onClick={signOut} className="btn btn-outline self-start"><Icon name="LogOut" size={16} /> Sign out</button>
+          <button onClick={signOut} className="btn btn-outline self-start"><Icon name="LogOut" size={16} /> {t('member.signOut')}</button>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[240px_1fr]">
           <nav className="card h-fit p-2">
-            {TABS.map((t) => (
-              <button key={t.id} onClick={() => setTab(t.id)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${tab === t.id ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-primary/5'}`}>
-                <Icon name={t.icon} size={16} /> {t.label}
+            {TABS.map((item) => (
+              <button key={item.id} onClick={() => setTab(item.id)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${tab === item.id ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-primary/5'}`}>
+                <Icon name={item.icon} size={16} /> {t(item.label)}
               </button>
             ))}
           </nav>
@@ -322,45 +326,45 @@ export function MemberDashboard() {
               <>
                 <div className="grid gap-4 sm:grid-cols-3">
                   {[
-                    { label: 'Services attended', value: data.stats.attendance, icon: 'CheckCircle2' },
-                    { label: 'Event registrations', value: data.stats.registrations, icon: 'CalendarDays' },
-                    { label: 'Verified giving', value: money(data.stats.donationsTotal), icon: 'Gift' }
+                    { label: t('member.statServices'), value: data.stats.attendance, icon: 'CheckCircle2' },
+                    { label: t('member.statRegistrations'), value: data.stats.registrations, icon: 'CalendarDays' },
+                    { label: t('member.statGiving'), value: money(data.stats.donationsTotal), icon: 'Gift' }
                   ].map((s) => <div key={s.label} className="card p-5"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon name={s.icon} size={18} /></span><p className="mt-3 text-2xl font-semibold">{s.value}</p><p className="text-xs text-muted">{s.label}</p></div>)}
                 </div>
                 <div className="grid gap-5 lg:grid-cols-2">
                   <QrCard card={card} />
                   <div className="card p-6">
-                    <h2 className="font-display text-xl">Next events</h2>
+                    <h2 className="font-display text-xl">{t('member.nextEvents')}</h2>
                     {data.upcomingEvents.length ? <div className="mt-4 space-y-3">{data.upcomingEvents.slice(0, 4).map((e) => (
                       <div key={e._id} className="flex items-center gap-3 rounded-xl bg-[color-mix(in_srgb,var(--secondary)_45%,transparent)] p-3">
                         <span className="flex h-10 w-10 flex-col items-center justify-center rounded-lg bg-primary/15 text-primary"><span className="text-sm font-bold leading-none">{new Date(e.startDate).getDate()}</span><span className="text-[0.55rem] uppercase">{new Date(e.startDate).toLocaleString('en', { month: 'short' })}</span></span>
-                        <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{e.title}</p><p className="text-[0.68rem] text-muted">{formatTime(e.startDate)} · {e.location || 'Grace Church'}</p></div>
+                        <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{e.title}</p><p className="text-[0.68rem] text-muted">{formatTime(e.startDate)} · {e.location || t('brand.name')}</p></div>
                         <Link to={`/events/${e.slug}`} className="text-primary"><Icon name="ArrowRight" size={16} /></Link>
                       </div>
-                    ))}</div> : <p className="mt-3 text-sm text-muted">No upcoming events yet.</p>}
+                    ))}</div> : <p className="mt-3 text-sm text-muted">{t('member.noUpcoming')}</p>}
                   </div>
                 </div>
                 <div className="card p-6">
-                  <div className="flex items-center justify-between"><h2 className="font-display text-xl">Latest sermons</h2><Link to="/sermons" className="text-xs text-primary">All sermons</Link></div>
+                  <div className="flex items-center justify-between"><h2 className="font-display text-xl">{t('member.latestSermons')}</h2><Link to="/sermons" className="text-xs text-primary">{t('member.allSermons')}</Link></div>
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">{data.latestSermons.map((s) => <Link key={s._id} to={`/sermons/${s.slug}`} className="rounded-xl border border-[color-mix(in_srgb,var(--muted)_15%,transparent)] p-4 text-sm transition hover:border-primary"><p className="font-semibold">{s.title}</p><p className="mt-1 text-xs text-muted">{s.speaker}</p></Link>)}</div>
                 </div>
               </>
             )}
 
-            {tab === 'card' && <div className="grid gap-5 lg:grid-cols-2"><QrCard card={card} /><div className="card p-6"><h2 className="font-display text-xl">How your card works</h2><ul className="mt-4 space-y-3 text-sm text-muted"><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> Show the QR code to a welcome team member.</li><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> Staff scan it with a phone camera and confirm your attendance.</li><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> The card is personal. Do not share the code.</li></ul></div></div>}
+            {tab === 'card' && <div className="grid gap-5 lg:grid-cols-2"><QrCard card={card} /><div className="card p-6"><h2 className="font-display text-xl">{t('member.howCard')}</h2><ul className="mt-4 space-y-3 text-sm text-muted"><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> {t('member.cardNote')}</li><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> {t('member.cardNote2')}</li><li className="flex gap-2"><Icon name="Check" size={16} className="mt-0.5 text-primary" /> {t('member.cardNote3')}</li></ul></div></div>}
 
             {tab === 'events' && (
               <div className="card p-6">
-                <h2 className="font-display text-xl">Upcoming events</h2>
-                <p className="mt-1 text-sm text-muted">{registeredCount} active registration{registeredCount === 1 ? '' : 's'}.</p>
+                <h2 className="font-display text-xl">{t('member.upcomingEvents')}</h2>
+                <p className="mt-1 text-sm text-muted">{t('member.registrations', { count: registeredCount })}</p>
                 <div className="mt-5 space-y-3">{data.upcomingEvents.length ? data.upcomingEvents.map((e) => (
                   <div key={e._id} className="flex flex-col gap-3 rounded-xl border border-[color-mix(in_srgb,var(--muted)_15%,transparent)] p-4 sm:flex-row sm:items-center">
-                    <div className="min-w-0 flex-1"><p className="font-semibold">{e.title}</p><p className="mt-1 text-xs text-muted">{formatDate(e.startDate)} · {formatTime(e.startDate)} · {e.location || 'Grace Church'}</p></div>
+                    <div className="min-w-0 flex-1"><p className="font-semibold">{e.title}</p><p className="mt-1 text-xs text-muted">{formatDate(e.startDate)} · {formatTime(e.startDate)} · {e.location || t('brand.name')}</p></div>
                     <div className="flex gap-2">
-                      <Link to={`/events/${e.slug}`} className="btn btn-ghost !px-3 !py-2 text-xs">Details</Link>
+                      <Link to={`/events/${e.slug}`} className="btn btn-ghost !px-3 !py-2 text-xs">{t('common.details')}</Link>
                       {registeredIds.has(e._id)
-                        ? <button onClick={() => cancelEvent(e._id)} disabled={busy === e._id} className="btn btn-outline !px-3 !py-2 text-xs">{busy === e._id ? <Spinner size={14} /> : 'Cancel registration'}</button>
-                        : <button onClick={() => registerEvent(e._id)} disabled={busy === e._id} className="btn btn-primary !px-3 !py-2 text-xs">{busy === e._id ? <Spinner size={14} /> : 'Register'}</button>}
+                        ? <button onClick={() => cancelEvent(e._id)} disabled={busy === e._id} className="btn btn-outline !px-3 !py-2 text-xs">{busy === e._id ? <Spinner size={14} /> : t('member.cancelRegistration')}</button>
+                        : <button onClick={() => registerEvent(e._id)} disabled={busy === e._id} className="btn btn-primary !px-3 !py-2 text-xs">{busy === e._id ? <Spinner size={14} /> : t('common.register')}</button>}
                     </div>
                   </div>
                 )) : <EmptyState title="No upcoming events" icon="Calendar" />}</div>
@@ -369,29 +373,29 @@ export function MemberDashboard() {
 
             {tab === 'attendance' && (
               <div className="card overflow-hidden">
-                <div className="p-6"><h2 className="font-display text-xl">Attendance history</h2><p className="mt-1 text-sm text-muted">Your last {data.attendance.length} check-ins.</p></div>
-                {data.attendance.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[520px]"><thead><tr><th>Date</th><th>Service / event</th><th>Method</th></tr></thead><tbody>{data.attendance.map((a) => <tr key={a._id}><td>{formatDate(a.date)}</td><td>{a.eventName}</td><td className="capitalize">{a.method}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title="No attendance yet" message="Your check-ins will appear here." icon="CheckCircle2" /></div>}
+                <div className="p-6"><h2 className="font-display text-xl">{t('member.attendanceHistory')}</h2><p className="mt-1 text-sm text-muted">{t('member.lastCheckIns', { count: data.attendance.length })}</p></div>
+                {data.attendance.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[520px]"><thead><tr><th>{t('member.date')}</th><th>{t('member.serviceEvent')}</th><th>{t('member.method')}</th></tr></thead><tbody>{data.attendance.map((a) => <tr key={a._id}><td>{formatDate(a.date)}</td><td>{a.eventName}</td><td className="capitalize">{a.method}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title={t('member.noAttendance')} message={t('member.noAttendanceHint')} icon="CheckCircle2" /></div>}
               </div>
             )}
 
             {tab === 'giving' && (
               <div className="card overflow-hidden">
-                <div className="flex items-center justify-between p-6"><div><h2 className="font-display text-xl">Your giving</h2><p className="mt-1 text-sm text-muted">Only verified gifts show a receipt.</p></div><Link to="/donations" className="btn btn-primary !px-4 !py-2 text-xs"><Icon name="Gift" size={15} /> Give</Link></div>
-                {data.donations.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[560px]"><thead><tr><th>Date</th><th>Amount</th><th>Purpose</th><th>Status</th><th>Receipt</th></tr></thead><tbody>{data.donations.map((d) => <tr key={d._id}><td>{formatDate(d.createdAt)}</td><td>{money(d.amount, d.currency)}</td><td>{d.purpose}</td><td className="capitalize">{d.status}</td><td>{d.status === 'verified' ? <button onClick={() => api.download(`/public/donations/${encodeURIComponent(d.reference)}/receipt`, `receipt-${d.reference}.pdf`).catch((err) => push(err.message, 'error'))} className="text-primary hover:underline">Download</button> : '—'}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title="No giving yet" message="Gifts linked to your email appear here." icon="Gift" /></div>}
+                <div className="flex items-center justify-between p-6"><div><h2 className="font-display text-xl">{t('member.yourGiving')}</h2><p className="mt-1 text-sm text-muted">{t('member.givingHint')}</p></div><Link to="/donations" className="btn btn-primary !px-4 !py-2 text-xs"><Icon name="Gift" size={15} /> Give</Link></div>
+                {data.donations.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[560px]"><thead><tr><th>{t('member.date')}</th><th>{t('member.amount')}</th><th>{t('member.purpose')}</th><th>{t('member.status')}</th><th>{t('member.receipt')}</th></tr></thead><tbody>{data.donations.map((d) => <tr key={d._id}><td>{formatDate(d.createdAt)}</td><td>{money(d.amount, d.currency)}</td><td>{d.purpose}</td><td className="capitalize">{d.status}</td><td>{d.status === 'verified' ? <button onClick={() => api.download(`/public/donations/${encodeURIComponent(d.reference)}/receipt`, `receipt-${d.reference}.pdf`).catch((err) => push(err.message, 'error'))} className="text-primary hover:underline">Download</button> : '—'}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title={t('member.noGiving')} message={t('member.noGivingHint')} icon="Gift" /></div>}
               </div>
             )}
 
             {tab === 'prayer' && (
               <div className="space-y-5">
                 <form onSubmit={sendPrayer} className="card p-6">
-                  <h2 className="font-display text-xl">Share a prayer request</h2>
-                  <textarea required minLength={10} rows={4} value={prayerText} onChange={(e) => setPrayerText(e.target.value)} className="admin-input mt-4" placeholder="What can we pray with you about?" />
-                  <label className="mt-3 flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={prayerPrivate} onChange={(e) => setPrayerPrivate(e.target.checked)} /> Keep this private to the prayer team</label>
-                  <button className="btn btn-primary mt-4"><Icon name="Send" size={16} /> Send request</button>
+                  <h2 className="font-display text-xl">{t('member.sharePrayer')}</h2>
+                  <textarea required minLength={10} rows={4} value={prayerText} onChange={(e) => setPrayerText(e.target.value)} className="admin-input mt-4" placeholder={t('member.prayerPlaceholder')} />
+                  <label className="mt-3 flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={prayerPrivate} onChange={(e) => setPrayerPrivate(e.target.checked)} /> {t('member.prayerPrivate')}</label>
+                  <button className="btn btn-primary mt-4"><Icon name="Send" size={16} /> {t('member.sendRequest')}</button>
                 </form>
                 <div className="card p-6">
-                  <h2 className="font-display text-xl">Your requests</h2>
-                  {prayers.length ? <div className="mt-4 space-y-3">{prayers.map((p) => <div key={p._id} className="rounded-xl bg-[color-mix(in_srgb,var(--secondary)_40%,transparent)] p-4"><p className="text-sm">{p.request}</p><p className="mt-2 text-xs text-muted">{formatDate(p.createdAt)} · {p.status} · {p.isPrivate ? 'Private' : 'Shared with the team'}</p></div>)}</div> : <p className="mt-3 text-sm text-muted">No requests yet.</p>}
+                  <h2 className="font-display text-xl">{t('member.yourRequests')}</h2>
+                  {prayers.length ? <div className="mt-4 space-y-3">{prayers.map((p) => <div key={p._id} className="rounded-xl bg-[color-mix(in_srgb,var(--secondary)_40%,transparent)] p-4"><p className="text-sm">{p.request}</p><p className="mt-2 text-xs text-muted">{formatDate(p.createdAt)} · {p.status} · {p.isPrivate ? t('member.private') : t('member.shared')}</p></div>)}</div> : <p className="mt-3 text-sm text-muted">{t('member.noRequests')}</p>}
                 </div>
               </div>
             )}
@@ -399,18 +403,18 @@ export function MemberDashboard() {
             {tab === 'theme' && (
               <div className="space-y-5">
                 <div className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                  <div><h2 className="font-display text-xl">Theme Studio</h2><p className="mt-1 text-sm text-muted">Choose from designed themes, or build and import your own look.</p></div>
-                  <Link to="/theme-studio" className="btn btn-primary"><Icon name="Palette" size={16} /> Open Theme Studio</Link>
+                  <div><h2 className="font-display text-xl">{t('member.themeTitle')}</h2><p className="mt-1 text-sm text-muted">{t('member.themeHint')}</p></div>
+                  <Link to="/theme-studio" className="btn btn-primary"><Icon name="Palette" size={16} /> {t('member.openStudio')}</Link>
                 </div>
                 <div className="card p-6">
                   <div className="flex items-center justify-between gap-3">
-                    <div><h3 className="font-display text-lg">Your active theme</h3><p className="text-xs text-muted">{activeTheme ? activeTheme.name : 'Website default'}</p></div>
-                    {activeTheme && <button onClick={async () => { await resetSiteTheme(); push('Default theme restored'); }} className="btn btn-ghost !px-3 !py-2 text-xs">Reset</button>}
+                    <div><h3 className="font-display text-lg">{t('member.activeTheme')}</h3><p className="text-xs text-muted">{activeTheme ? activeTheme.name : t('member.defaultTheme')}</p></div>
+                    {activeTheme && <button onClick={async () => { await resetSiteTheme(); push('Default theme restored'); }} className="btn btn-ghost !px-3 !py-2 text-xs">{t('member.reset')}</button>}
                   </div>
                   <div className="mt-4 max-w-sm"><ThemePreview theme={activeTheme || { tokens: undefined }} compact /></div>
                 </div>
                 <div className="card p-6">
-                  <h3 className="font-display text-lg">Saved themes</h3>
+                  <h3 className="font-display text-lg">{t('member.savedThemes')}</h3>
                   {(studio?.saved?.length || studio?.favourites?.length) ? (
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       {[...(studio.saved || []), ...(studio.favourites || [])].filter((t, i, all) => all.findIndex((x) => x._id === t._id) === i).map((t) => (
@@ -422,11 +426,11 @@ export function MemberDashboard() {
                         </div>
                       ))}
                     </div>
-                  ) : <p className="mt-3 text-sm text-muted">No saved themes yet. Save one in the Theme Studio.</p>}
+                  ) : <p className="mt-3 text-sm text-muted">{t('member.noSavedThemes')}</p>}
                 </div>
                 <div className="card flex items-center justify-between gap-4 p-6">
-                  <div><h3 className="font-display text-lg">Intro animation</h3><p className="text-xs text-muted">Play the splash intro when you visit the website.</p></div>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={introEnabled} onChange={(e) => toggleIntro(e.target.checked)} /> Enabled</label>
+                  <div><h3 className="font-display text-lg">{t('member.introAnimation')}</h3><p className="text-xs text-muted">{t('member.introHint')}</p></div>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={introEnabled} onChange={(e) => toggleIntro(e.target.checked)} /> {t('member.enabled')}</label>
                 </div>
               </div>
             )}
@@ -434,29 +438,29 @@ export function MemberDashboard() {
             {tab === 'profile' && profile && (
               <div className="grid gap-5 lg:grid-cols-2">
                 <form onSubmit={saveProfile} className="card space-y-4 p-6">
-                  <h2 className="font-display text-xl">Your details</h2>
+                  <h2 className="font-display text-xl">{t('member.yourDetails')}</h2>
                   <div className="flex items-center gap-4">
                     <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
                       {member?.photo ? <img src={member.photo} alt="Profile" className="h-full w-full object-cover" /> : <Icon name="User" size={26} />}
                     </span>
                     <div>
                       <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={(e) => uploadPhoto(e.target.files?.[0])} />
-                      <button type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy} className="btn btn-ghost !px-3 !py-2 text-xs">{photoBusy ? <Spinner size={14} /> : <Icon name="Upload" size={14} />} Change picture</button>
-                      <p className="mt-1 text-[0.68rem] text-muted">JPG, PNG or WebP. Stored in the church media library.</p>
+                      <button type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy} className="btn btn-ghost !px-3 !py-2 text-xs">{photoBusy ? <Spinner size={14} /> : <Icon name="Upload" size={14} />} {t('member.changePicture')}</button>
+                      <p className="mt-1 text-[0.68rem] text-muted">{t('member.photoHint')}</p>
                     </div>
                   </div>
-                  <label className="block"><span className="admin-label">Full name</span><input required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="admin-input" /></label>
-                  <label className="block"><span className="admin-label">Phone</span><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="admin-input" /></label>
-                  <label className="block"><span className="admin-label">Address</span><input value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} className="admin-input" /></label>
-                  <label className="block"><span className="admin-label">Birthday</span><input type="date" value={profile.birthday} onChange={(e) => setProfile({ ...profile, birthday: e.target.value })} className="admin-input" /></label>
-                  <label className="block"><span className="admin-label">Emergency contact</span><input value={profile.emergencyContact} onChange={(e) => setProfile({ ...profile, emergencyContact: e.target.value })} className="admin-input" /></label>
-                  <button className="btn btn-primary"><Icon name="Check" size={16} /> Save profile</button>
+                  <label className="block"><span className="admin-label">{t('auth.fullName')}</span><input required value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">{t('common.phone')}</span><input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">{t('member.address')}</span><input value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">{t('member.birthday')}</span><input type="date" value={profile.birthday} onChange={(e) => setProfile({ ...profile, birthday: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">{t('member.emergency')}</span><input value={profile.emergencyContact} onChange={(e) => setProfile({ ...profile, emergencyContact: e.target.value })} className="admin-input" /></label>
+                  <button className="btn btn-primary"><Icon name="Check" size={16} /> {t('member.saveProfile')}</button>
                 </form>
                 <form onSubmit={changePassword} className="card h-fit space-y-4 p-6">
-                  <h2 className="font-display text-xl">Change password</h2>
-                  <label className="block"><span className="admin-label">Current password</span><input required type="password" value={passwords.currentPassword} onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })} className="admin-input" /></label>
-                  <label className="block"><span className="admin-label">New password</span><input required minLength={8} type="password" value={passwords.newPassword} onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })} className="admin-input" /></label>
-                  <button className="btn btn-outline"><Icon name="Lock" size={16} /> Update password</button>
+                  <h2 className="font-display text-xl">{t('member.changePassword')}</h2>
+                  <label className="block"><span className="admin-label">{t('member.currentPassword')}</span><input required type="password" value={passwords.currentPassword} onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })} className="admin-input" /></label>
+                  <label className="block"><span className="admin-label">{t('member.newPassword')}</span><input required minLength={8} type="password" value={passwords.newPassword} onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })} className="admin-input" /></label>
+                  <button className="btn btn-outline"><Icon name="Lock" size={16} /> {t('auth.updatePassword')}</button>
                 </form>
               </div>
             )}

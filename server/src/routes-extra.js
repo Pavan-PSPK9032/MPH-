@@ -29,6 +29,22 @@ export function extraRoutes(router) {
     res.json({ settings: site, theme, socialLinks, sections, menuPages, dailyVerse });
   }));
 
+  // Language settings and admin text overrides for the public website.
+  router.get('/public/languages', asyncHandler(async (req, res) => {
+    const settings = await Settings.getSite();
+    const enabled = Array.isArray(settings.languages?.enabled) && settings.languages.enabled.length
+      ? settings.languages.enabled.filter((code) => ['en', 'te', 'hi'].includes(code))
+      : ['en', 'te', 'hi'];
+    if (!enabled.includes('en')) enabled.unshift('en');
+    const translations = {};
+    for (const code of enabled) {
+      if (code === 'en') continue;
+      const table = settings.translations?.[code];
+      if (table && typeof table === 'object') translations[code] = table;
+    }
+    res.json({ enabled, default: 'en', translations });
+  }));
+
   for (const [name, Model] of [['events', Event], ['sermons', Sermon], ['pages', Page]]) {
     router.get(`/public/${name}/slug/:slug`, asyncHandler(async (req, res) => {
       const doc = await Model.findOne({ slug: req.params.slug, published: true }).lean();
@@ -98,7 +114,7 @@ export function extraRoutes(router) {
     // emailSettings, notificationPrefs) are saved as whole objects, because
     // Mongoose exposes them as dot-paths ('seo.metaTitle') that never match a
     // plain JSON body key.
-    const allowed = ['churchName', 'tagline', 'siteTitle', 'description', 'logo', 'favicon', 'heroImage', 'heroVideo', 'introBackground', 'introEnabled', 'introText', 'introSubtext', 'introDuration', 'address', 'phone', 'email', 'mapsUrl', 'serviceTimes', 'seo', 'homepage', 'emailSettings', 'notificationPrefs', 'givingEnabled', 'givingNote', 'givingBankDetails'];
+    const allowed = ['churchName', 'tagline', 'siteTitle', 'description', 'logo', 'favicon', 'heroImage', 'heroVideo', 'introBackground', 'introEnabled', 'introText', 'introSubtext', 'introDuration', 'address', 'phone', 'email', 'mapsUrl', 'serviceTimes', 'seo', 'homepage', 'emailSettings', 'notificationPrefs', 'givingEnabled', 'givingNote', 'givingBankDetails', 'languages', 'translations'];
     const update = {};
     for (const key of allowed) if (req.body[key] !== undefined) update[key] = req.body[key];
     const doc = await Settings.findOneAndUpdate({ key: 'site' }, update, { new: true, upsert: true, runValidators: true });

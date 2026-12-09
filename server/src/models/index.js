@@ -37,17 +37,17 @@ export const User = models.User || model('User', userSchema);
 /* ---------------------------- Settings ----------------------------- */
 const settingsSchema = new Schema({
   key: { type: String, default: 'site', unique: true },
-  churchName: { type: String, required: true, default: 'Grace Community Church' },
+  churchName: { type: String, required: true, default: 'Maranatha Prayer House' },
   tagline: { type: String, default: 'A place to belong, believe and become' },
-  siteTitle: { type: String, default: 'Grace Community Church' },
-  description: { type: String, default: 'Welcome to Grace Community Church' },
+  siteTitle: { type: String, default: 'Maranatha Prayer House | Faith, Hope & Love' },
+  description: { type: String, default: 'Welcome to Maranatha Prayer House' },
   logo: { type: String, default: '' },
   favicon: { type: String, default: '' },
   heroImage: { type: String, default: '' },
   heroVideo: { type: String, default: '' },
   introBackground: { type: String, default: '' },
   introEnabled: { type: Boolean, default: true },
-  introText: { type: String, default: 'Grace Community Church' },
+  introText: { type: String, default: 'Maranatha Prayer House' },
   introSubtext: { type: String, default: 'Welcome to a place of grace and belonging' },
   introDuration: { type: Number, default: 4200, min: 1500, max: 12000 },
   address: { type: String, default: '' },
@@ -61,7 +61,14 @@ const settingsSchema = new Schema({
   givingNote: { type: String, default: '' },
   givingBankDetails: { type: String, default: '' },
   emailSettings: { enabled: Boolean, host: String, port: Number, user: String, from: String },
-  notificationPrefs: { newMessages: { type: Boolean, default: true }, newPrayers: { type: Boolean, default: true }, eventReminders: { type: Boolean, default: true } }
+  notificationPrefs: { newMessages: { type: Boolean, default: true }, newPrayers: { type: Boolean, default: true }, eventReminders: { type: Boolean, default: true } },
+  // Website languages. English is always available as the fallback.
+  languages: {
+    enabled: { type: [String], default: ['en', 'te', 'hi'] },
+    default: { type: String, default: 'en' }
+  },
+  // Admin overrides for interface text: { te: { 'nav.home': '…' }, hi: { … } }
+  translations: { type: Schema.Types.Mixed, default: {} }
 }, { timestamps: true });
 
 export const Settings = models.Settings || model('Settings', settingsSchema);

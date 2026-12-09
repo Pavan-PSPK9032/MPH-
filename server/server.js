@@ -17,6 +17,7 @@ import { themeRoutes } from './src/routes-themes.js';
 import { donationRoutes } from './src/routes-donations.js';
 import { adminExtraRoutes, publicAiRoutes } from './src/routes-admin.js';
 import { uploadRoutes, uploadDir } from './src/upload.js';
+import { applyBranding } from './src/branding.js';
 
 const app = express();
 const production = process.env.NODE_ENV === 'production';
@@ -225,6 +226,7 @@ async function connectWithRetry() {
     try {
       await connectDB();
       console.log('[api] database ready');
+      await applyBranding();
       return;
     } catch (err) {
       console.error('[db] could not connect to MongoDB:', err.message);

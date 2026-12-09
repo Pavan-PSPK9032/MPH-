@@ -25,9 +25,8 @@ export function SiteProvider({ children }) {
       setSite(data);
       setError('');
       applyTheme(data.theme);
-      document.title = data.settings?.siteTitle || data.settings?.churchName || 'Church';
-      const desc = document.querySelector('meta[name="description"]');
-      if (desc) desc.content = data.settings?.description || '';
+      // Title, description and hreflang are owned by the language provider,
+      // so a language switch never fights with a site reload.
       const icon = document.querySelector('link[rel="icon"]');
       if (icon && data.settings?.favicon) icon.href = data.settings.favicon;
     } catch (err) {

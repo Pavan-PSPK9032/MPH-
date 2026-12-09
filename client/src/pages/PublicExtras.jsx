@@ -4,6 +4,7 @@ import Icon from '../components/Icon';
 import { Reveal, EmptyState, Spinner } from '../components/ui';
 import { usePublicList } from '../components/SectionRenderer';
 import { useSite } from '../context/SiteContext';
+import { useI18n } from '../i18n';
 import { api } from '../lib/api';
 import { useMember } from '../store/member';
 
@@ -24,6 +25,7 @@ function Hero({ eyebrow, title, description, image }) {
 
 /* ------------------------------ Services ------------------------------ */
 export function Services() {
+  const { t } = useI18n();
   const { data, loading } = usePublicList('services', 'limit=20&sort=order');
   const [live, setLive] = useState(null);
 
@@ -39,13 +41,13 @@ export function Services() {
 
   return (
     <>
-      <Hero eyebrow="Gather With Us" title="Services & Live Worship" description="Every week we gather to worship, pray and learn from God’s Word. There is a seat for you." />
+      <Hero eyebrow={t('common.gatherWithUs')} title={t('common.servicesLive')} description={t('common.servicesLiveHint')} />
       <section className="section">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="mb-10 max-w-2xl">
-            <span className="eyebrow">Weekly Rhythm</span>
-            <h2 className="mt-3 font-display text-3xl sm:text-4xl">Our service times</h2>
-            <p className="mt-3 text-muted">Come early for coffee. Children’s church runs during the Sunday services.</p>
+            <span className="eyebrow">{t('common.weeklyRhythm')}</span>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl">{t('common.ourServices')}</h2>
+            <p className="mt-3 text-muted">{t('common.serviceHint')}</p>
           </div>
           {loading ? <div className="grid gap-6 md:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <div key={i} className="skeleton h-56" />)}</div>
             : data.length ? <div className="grid gap-6 md:grid-cols-3">{data.map((s, i) => (
@@ -62,15 +64,15 @@ export function Services() {
                   {s.special && <p className="mt-4 rounded-lg bg-primary/8 px-3 py-2 text-xs text-primary">{s.special}</p>}
                 </div>
               </Reveal>
-            ))}</div> : <EmptyState title="No services listed" message="Service times will appear once added in the admin panel." icon="Calendar" />}
+            ))}</div> : <EmptyState title={t('common.noServices')} message={t('common.noServicesHint')} icon="Calendar" />}
         </div>
       </section>
 
       <section className="section bg-[color-mix(in_srgb,var(--secondary)_35%,transparent)]">
         <div className="mx-auto max-w-5xl px-5 sm:px-8">
           <div className="mb-8 text-center">
-            <span className="eyebrow">Live</span>
-            <h2 className="mt-3 font-display text-3xl sm:text-4xl">Worship from home</h2>
+            <span className="eyebrow">{t('common.live')}</span>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl">{t('common.worshipFromHome')}</h2>
             <p className="mx-auto mt-3 max-w-2xl text-muted">{live?.note || 'Join our Sunday service live on YouTube.'}</p>
           </div>
           {liveId ? (
@@ -84,9 +86,9 @@ export function Services() {
           ) : (
             <div className="card p-8 text-center">
               <Icon name="Video" size={30} className="mx-auto text-primary" />
-              <h3 className="mt-3 font-display text-xl">Live stream is not connected yet</h3>
-              <p className="mx-auto mt-2 max-w-lg text-sm text-muted">An administrator can add the YouTube channel or video in the server environment to show the live service here.</p>
-              <Link to="/contact" className="btn btn-outline mt-5">Ask for the link</Link>
+              <h3 className="mt-3 font-display text-xl">{t('common.liveStreamOff')}</h3>
+              <p className="mx-auto mt-2 max-w-lg text-sm text-muted">{t('common.liveStreamOffHint')}</p>
+              <Link to="/contact" className="btn btn-outline mt-5">{t('common.askForLink')}</Link>
             </div>
           )}
         </div>
@@ -99,6 +101,7 @@ export function Services() {
 const PRESETS = [25, 50, 100, 250];
 
 export function Donations() {
+  const { t } = useI18n();
   const [giving, setGiving] = useState(null);
   const [form, setForm] = useState({ amount: '50', purpose: 'General fund', donorName: '', email: '', phone: '', method: 'card', anonymous: false });
   const [status, setStatus] = useState({ busy: false, message: '', error: false, reference: '', bankDetails: '' });
@@ -139,49 +142,49 @@ export function Donations() {
 
   return (
     <>
-      <Hero eyebrow="Generosity" title="Give With Joy" description="Your giving supports worship, care for families and outreach in our city and beyond." />
+      <Hero eyebrow={t('common.generosity')} title={t('common.giveWithJoy')} description={t('common.giveWithJoyHint')} />
       <section className="section">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 sm:px-8 lg:grid-cols-[1.15fr_1fr]">
           <div className="card p-7 sm:p-9">
             {!giving ? <div className="flex h-72 items-center justify-center"><Spinner size={26} /></div>
-              : giving.enabled === false ? <EmptyState title="Online giving is closed" message="Please contact the church office for giving options." icon="Gift" />
+              : giving.enabled === false ? <EmptyState title={t('common.givingClosed')} message={t('common.givingClosedHint')} icon="Gift" />
                 : (
                   <form onSubmit={submit} className="space-y-5">
                     <div>
-                      <span className="admin-label">Amount ({String(giving.currency || 'usd').toUpperCase()})</span>
+                      <span className="admin-label">{t('common.amountLabel')} ({String(giving.currency || 'usd').toUpperCase()})</span>
                       <div className="mb-3 flex flex-wrap gap-2">
                         {PRESETS.map((value) => <button type="button" key={value} onClick={() => set('amount', String(value))} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${Number(form.amount) === value ? 'bg-primary text-white' : 'bg-[color-mix(in_srgb,var(--muted)_12%,transparent)] text-muted'}`}>${value}</button>)}
                       </div>
                       <input required type="number" min={giving.minimum || 1} step="0.01" value={form.amount} onChange={(e) => set('amount', e.target.value)} className="admin-input" />
                     </div>
-                    <label className="block"><span className="admin-label">Gift purpose</span>
+                    <label className="block"><span className="admin-label">{t('common.giftPurpose')}</span>
                       <select value={form.purpose} onChange={(e) => set('purpose', e.target.value)} className="admin-input">{(giving.purposes || ['General fund']).map((p) => <option key={p}>{p}</option>)}</select>
                     </label>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <label><span className="admin-label">Your name</span><input value={form.donorName} onChange={(e) => set('donorName', e.target.value)} className="admin-input" placeholder="Optional" /></label>
-                      <label><span className="admin-label">Email</span><input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className="admin-input" placeholder="For your receipt" /></label>
-                      <label className="sm:col-span-2"><span className="admin-label">Phone</span><input value={form.phone} onChange={(e) => set('phone', e.target.value)} className="admin-input" placeholder="Optional" /></label>
+                      <label><span className="admin-label">{t('common.yourName')}</span><input value={form.donorName} onChange={(e) => set('donorName', e.target.value)} className="admin-input" placeholder={t('common.optional')} /></label>
+                      <label><span className="admin-label">{t('common.email')}</span><input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} className="admin-input" placeholder={t('common.forReceipt')} /></label>
+                      <label className="sm:col-span-2"><span className="admin-label">{t('common.phone')}</span><input value={form.phone} onChange={(e) => set('phone', e.target.value)} className="admin-input" placeholder={t('common.optional')} /></label>
                     </div>
                     <div>
-                      <span className="admin-label">Payment method</span>
+                      <span className="admin-label">{t('common.paymentMethod')}</span>
                       <div className="grid gap-2 sm:grid-cols-2">
                         <button type="button" disabled={!giving.cardEnabled} onClick={() => set('method', 'card')} className={`rounded-xl border px-4 py-3 text-left text-sm transition ${form.method === 'card' ? 'border-primary bg-primary/5' : 'border-[color-mix(in_srgb,var(--muted)_22%,transparent)]'} ${!giving.cardEnabled ? 'opacity-50' : ''}`}>
-                          <span className="font-semibold">Card (secure)</span>
-                          <span className="mt-0.5 block text-xs text-muted">{giving.cardEnabled ? 'Pay on the provider page' : 'Not configured yet'}</span>
+                          <span className="font-semibold">{t('common.cardSecure')}</span>
+                          <span className="mt-0.5 block text-xs text-muted">{giving.cardEnabled ? t('common.payProvider') : t('common.notConfigured')}</span>
                         </button>
                         <button type="button" onClick={() => set('method', 'bank')} className={`rounded-xl border px-4 py-3 text-left text-sm transition ${form.method === 'bank' ? 'border-primary bg-primary/5' : 'border-[color-mix(in_srgb,var(--muted)_22%,transparent)]'}`}>
-                          <span className="font-semibold">Bank transfer</span>
-                          <span className="mt-0.5 block text-xs text-muted">Use the church reference</span>
+                          <span className="font-semibold">{t('common.bankTransfer')}</span>
+                          <span className="mt-0.5 block text-xs text-muted">{t('common.churchReference')}</span>
                         </button>
                       </div>
                     </div>
-                    <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={form.anonymous} onChange={(e) => set('anonymous', e.target.checked)} /> Give anonymously</label>
+                    <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" checked={form.anonymous} onChange={(e) => set('anonymous', e.target.checked)} /> {t('common.giveAnonymously')}</label>
                     {giving.note && <p className="rounded-xl bg-[color-mix(in_srgb,var(--secondary)_50%,transparent)] p-3 text-xs text-muted">{giving.note}</p>}
-                    <button disabled={status.busy} className="btn btn-primary w-full">{status.busy ? <Spinner size={16} /> : <><Icon name="Gift" size={16} /> Continue to give</>}</button>
+                    <button disabled={status.busy} className="btn btn-primary w-full">{status.busy ? <Spinner size={16} /> : <><Icon name="Gift" size={16} /> {t('common.giveNow')}</>}</button>
                     {status.message && (
                       <div className={`rounded-xl p-4 text-sm ${status.error ? 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200'}`}>
                         <p>{status.message}</p>
-                        {status.reference && <p className="mt-2 font-mono text-xs">Reference: <strong>{status.reference}</strong></p>}
+                        {status.reference && <p className="mt-2 font-mono text-xs">{t('common.referenceCode')}: <strong>{status.reference}</strong></p>}
                         {status.bankDetails && <pre className="mt-2 whitespace-pre-wrap font-sans text-xs">{status.bankDetails}</pre>}
                       </div>
                     )}
@@ -191,18 +194,18 @@ export function Donations() {
 
           <div className="space-y-6">
             <div className="card p-7">
-              <h2 className="font-display text-2xl">Ways to give</h2>
+              <h2 className="font-display text-2xl">{t('common.waysToGiveTitle')}</h2>
               <div className="mt-5 space-y-4 text-sm text-muted">
-                <p className="flex gap-3"><Icon name="Gift" size={18} className="mt-0.5 shrink-0 text-primary" /> Give in person during any Sunday service.</p>
-                <p className="flex gap-3"><Icon name="Lock" size={18} className="mt-0.5 shrink-0 text-primary" /> Card gifts are verified on the server before a receipt is issued.</p>
-                {giving?.bankDetails && <p className="flex gap-3"><Icon name="FileText" size={18} className="mt-0.5 shrink-0 text-primary" /> Bank details are shown with your reference after you submit a gift.</p>}
+                <p className="flex gap-3"><Icon name="Gift" size={18} className="mt-0.5 shrink-0 text-primary" /> {t('common.giveInPerson')}</p>
+                <p className="flex gap-3"><Icon name="Lock" size={18} className="mt-0.5 shrink-0 text-primary" /> {t('common.secureCardNote')}</p>
+                {giving?.bankDetails && <p className="flex gap-3"><Icon name="FileText" size={18} className="mt-0.5 shrink-0 text-primary" /> {t('common.bankDetailsNote')}</p>}
               </div>
-              {params.get('cancelled') && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">The payment was cancelled. No money was taken.</p>}
+              {params.get('cancelled') && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">{t('common.paymentCancelled')}</p>}
             </div>
 
             <form onSubmit={findReceipt} className="card p-7">
-              <h2 className="font-display text-2xl">Find your receipt</h2>
-              <p className="mt-1 text-xs text-muted">Enter the reference shown after you gave.</p>
+              <h2 className="font-display text-2xl">{t('common.findReceiptTitle')}</h2>
+              <p className="mt-1 text-xs text-muted">{t('common.findReceiptHint')}</p>
               <div className="mt-4 flex gap-2">
                 <input value={lookup} onChange={(e) => setLookup(e.target.value)} className="admin-input" placeholder="GCC-..." />
                 <button className="btn btn-outline !px-4" aria-label="Find"><Icon name="Search" size={16} /></button>
@@ -210,9 +213,9 @@ export function Donations() {
               {receipt?.error && <p className="mt-3 text-sm text-red-500">{receipt.error}</p>}
               {receipt && !receipt.error && (
                 <div className="mt-4 rounded-xl border border-[color-mix(in_srgb,var(--muted)_18%,transparent)] p-4 text-sm">
-                  <p className="font-semibold">{receipt.status === 'verified' ? 'Verified gift' : receipt.status === 'rejected' ? 'Not confirmed' : 'Waiting for confirmation'}</p>
+                  <p className="font-semibold">{receipt.status === 'verified' ? t('common.verified') : receipt.status === 'rejected' ? t('common.notConfirmed') : t('common.waitingConfirm')}</p>
                   <p className="mt-1 text-xs text-muted">{receipt.amount} {String(receipt.currency).toUpperCase()} · {receipt.purpose}</p>
-                  {receipt.status === 'verified' && <button onClick={() => api.download(`/public/donations/${encodeURIComponent(receipt.reference)}/receipt`, `receipt-${receipt.reference}.pdf`).catch((err) => setReceipt({ error: err.message }))} className="btn btn-outline mt-3 w-full"><Icon name="Download" size={15} /> Download receipt</button>}
+                  {receipt.status === 'verified' && <button onClick={() => api.download(`/public/donations/${encodeURIComponent(receipt.reference)}/receipt`, `receipt-${receipt.reference}.pdf`).catch((err) => setReceipt({ error: err.message }))} className="btn btn-outline mt-3 w-full"><Icon name="Download" size={15} /> {t('common.downloadReceipt')}</button>}
                 </div>
               )}
             </form>
@@ -224,12 +227,13 @@ export function Donations() {
 }
 
 export function DonationSuccess() {
+  const { t } = useI18n();
   const params = useSearchParams()[0];
   const reference = params.get('ref') || '';
   const [state, setState] = useState({ loading: true, donation: null, message: '' });
 
   useEffect(() => {
-    if (!reference) { setState({ loading: false, donation: null, message: 'No donation reference was provided.' }); return; }
+    if (!reference) { setState({ loading: false, donation: null, message: t('common.noReferenceText') }); return; }
     api.post(`/public/donations/${encodeURIComponent(reference)}/verify`)
       .then((donation) => setState({ loading: false, donation, message: '' }))
       .catch((err) => setState({ loading: false, donation: { reference }, message: err.message }));
@@ -243,11 +247,11 @@ export function DonationSuccess() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
               <Icon name={state.donation?.status === 'verified' ? 'CheckCircle2' : 'Clock'} size={28} />
             </div>
-            <h1 className="mt-5 font-display text-3xl">{state.donation?.status === 'verified' ? 'Thank you for your gift' : 'Your gift is being confirmed'}</h1>
-            <p className="mt-3 text-sm text-muted">{state.message || (state.donation?.status === 'verified' ? 'The payment is verified. Your receipt is ready to download.' : 'The payment provider has not confirmed the gift yet. Refresh this page in a moment.')}</p>
-            {reference && <p className="mt-4 font-mono text-xs">Reference: {reference}</p>}
-            {state.donation?.status === 'verified' && <button onClick={() => api.download(`/public/donations/${encodeURIComponent(reference)}/receipt`, `receipt-${reference}.pdf`).catch((err) => setState((s) => ({ ...s, message: err.message })))} className="btn btn-primary mt-6"><Icon name="Download" size={16} /> Download receipt</button>}
-            <div className="mt-4 flex justify-center gap-3"><Link to="/donations" className="btn btn-ghost">Give again</Link><Link to="/" className="btn btn-outline">Back home</Link></div>
+            <h1 className="mt-5 font-display text-3xl">{state.donation?.status === 'verified' ? t('common.verifiedGiftTitle') : t('common.confirmingGiftTitle')}</h1>
+            <p className="mt-3 text-sm text-muted">{state.message || (state.donation?.status === 'verified' ? t('common.paymentVerifiedText') : t('common.paymentPendingText'))}</p>
+            {reference && <p className="mt-4 font-mono text-xs">{t('common.receiptReference')}: {reference}</p>}
+            {state.donation?.status === 'verified' && <button onClick={() => api.download(`/public/donations/${encodeURIComponent(reference)}/receipt`, `receipt-${reference}.pdf`).catch((err) => setState((s) => ({ ...s, message: err.message })))} className="btn btn-primary mt-6"><Icon name="Download" size={16} /> {t('common.downloadReceipt')}</button>}
+            <div className="mt-4 flex justify-center gap-3"><Link to="/donations" className="btn btn-ghost">{t('common.giveAgainButton')}</Link><Link to="/" className="btn btn-outline">{t('common.backHomeButton')}</Link></div>
           </div>
         )}
       </div>
@@ -257,6 +261,7 @@ export function DonationSuccess() {
 
 /* ---------------------------- Reading plan ---------------------------- */
 export function ReadingPlanPage() {
+  const { t } = useI18n();
   const { token } = useMember();
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState('');
@@ -278,20 +283,20 @@ export function ReadingPlanPage() {
 
   return (
     <>
-      <Hero eyebrow="Read With Us" title="Bible Reading Plan" description="A simple day-by-day path through scripture. Read at your own pace and mark each day complete." />
+      <Hero eyebrow={t('common.readWithUs')} title={t('common.readingPlanTitle')} description={t('common.readingPlanHint')} />
       <section className="section">
         <div className="mx-auto max-w-3xl px-5 sm:px-8">
-          {!token && <div className="card mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-muted">Sign in as a member to track your progress.</p><Link to="/member" className="btn btn-primary !px-4 !py-2 text-xs">Member sign in</Link></div>}
-          {token && plan && <div className="card mb-6 p-5"><div className="flex items-center justify-between text-sm"><span className="font-semibold">Your progress</span><span className="text-muted">{plan.completed} of {plan.total} days · {percent}%</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--muted)_15%,transparent)]"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} /></div></div>}
+          {!token && <div className="card mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-muted">{t('common.signInTrack')}</p><Link to="/member" className="btn btn-primary !px-4 !py-2 text-xs">{t('auth.signInTitle')}</Link></div>}
+          {token && plan && <div className="card mb-6 p-5"><div className="flex items-center justify-between text-sm"><span className="font-semibold">{t('common.progress')}</span><span className="text-muted">{plan.completed} of {plan.total} days · {percent}%</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--muted)_15%,transparent)]"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} /></div></div>}
           {error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p>}
           {!plan ? <div className="space-y-3">{Array.from({ length: 5 }, (_, i) => <div key={i} className="skeleton h-20" />)}</div>
             : plan.data.length ? <ol className="space-y-3">{plan.data.map((day) => (
               <li key={day._id} className={`card flex flex-col gap-3 p-5 sm:flex-row sm:items-center ${day.completed ? 'border-primary/40 bg-primary/5' : ''}`}>
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${day.completed ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}>{day.day}</span>
                 <div className="min-w-0 flex-1"><p className="font-semibold">{day.title}</p><p className="text-sm text-primary">{day.passages}</p>{day.description && <p className="mt-1 text-xs text-muted">{day.description}</p>}</div>
-                {token ? <button disabled={busy === day.day} onClick={() => toggle(day.day)} className={`btn !px-4 !py-2 text-xs ${day.completed ? 'btn-outline' : 'btn-primary'}`}>{busy === day.day ? <Spinner size={14} /> : day.completed ? <><Icon name="Check" size={14} /> Done</> : 'Mark read'}</button> : <Link to={`/bible`} className="btn btn-ghost !px-4 !py-2 text-xs"><Icon name="BookOpen" size={14} /> Study</Link>}
+                {token ? <button disabled={busy === day.day} onClick={() => toggle(day.day)} className={`btn !px-4 !py-2 text-xs ${day.completed ? 'btn-outline' : 'btn-primary'}`}>{busy === day.day ? <Spinner size={14} /> : day.completed ? <><Icon name="Check" size={14} /> {t('common.done')}</> : t('common.markRead')}</button> : <Link to={`/bible`} className="btn btn-ghost !px-4 !py-2 text-xs"><Icon name="BookOpen" size={14} /> Study</Link>}
               </li>
-            ))}</ol> : <EmptyState title="No reading plan yet" message="The church office can add reading days in the admin panel." icon="BookOpen" />}
+            ))}</ol> : <EmptyState title={t('common.noPlan')} message={t('common.planHint')} icon="BookOpen" />}
         </div>
       </section>
     </>
@@ -300,6 +305,7 @@ export function ReadingPlanPage() {
 
 /* --------------------------- Bible assistant -------------------------- */
 export function BibleAssistant() {
+  const { t } = useI18n();
   const [question, setQuestion] = useState('');
   const [enabled, setEnabled] = useState(null);
   const [state, setState] = useState({ busy: false, answer: '', error: '' });
@@ -318,21 +324,21 @@ export function BibleAssistant() {
 
   return (
     <>
-      <Hero eyebrow="Bible Assistant" title="Ask About the Word" description="A simple study helper for questions about scripture, faith and Christian living." />
+      <Hero eyebrow={t('common.bibleAssistant')} title={t('common.askAboutWord')} description={t('common.bibleAssistantHint')} />
       <section className="section">
         <div className="mx-auto max-w-3xl px-5 sm:px-8">
           <form onSubmit={ask} className="card p-6 sm:p-8">
-            <label className="admin-label">Your Bible question</label>
-            <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} className="admin-input" placeholder="For example: What does the Bible say about forgiveness?" />
+            <label className="admin-label">{t('common.askQuestion')}</label>
+            <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} className="admin-input" placeholder={t('common.questionPlaceholder')} />
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-xs text-muted">Answers can be wrong. Always check the verses.</p>
-              <button disabled={state.busy || enabled === false} className="btn btn-primary">{state.busy ? <Spinner size={16} /> : <><Icon name="Sparkles" size={16} /> Ask</>}</button>
+              <p className="text-xs text-muted">{t('common.answersCanBeWrong')}</p>
+              <button disabled={state.busy || enabled === false} className="btn btn-primary">{state.busy ? <Spinner size={16} /> : <><Icon name="Sparkles" size={16} /> {t('common.ask')}</>}</button>
             </div>
-            {enabled === false && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">The Bible assistant is not configured on this server yet.</p>}
+            {enabled === false && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">{t('common.aiOff')}</p>}
             {state.error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{state.error}</p>}
             {state.answer && <div className="mt-5 whitespace-pre-line rounded-xl bg-[color-mix(in_srgb,var(--secondary)_45%,transparent)] p-5 text-sm leading-relaxed">{state.answer}</div>}
           </form>
-          <p className="mt-5 text-center text-xs text-muted">AI answers are a study aid, not pastoral counsel. For personal care, <Link to="/contact" className="text-primary underline">contact the church office</Link>.</p>
+          <p className="mt-5 text-center text-xs text-muted">{t('common.aiDisclaimer')} <Link to="/contact" className="text-primary underline">{t('contact.title')}</Link></p>
         </div>
       </section>
     </>

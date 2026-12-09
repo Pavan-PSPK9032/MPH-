@@ -29,7 +29,7 @@ function printReport(summary) {
   const giving = (summary.giving || []).map((g) => `${String(g._id).toUpperCase()}: ${money(g.total, g._id)} (${g.count} gifts)`).join('<br>') || 'No verified gifts yet';
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Church report</title>
   <style>body{font-family:Arial,Helvetica,sans-serif;color:#1f2937;padding:40px}h1{font-size:24px}table{border-collapse:collapse;width:100%;margin-top:20px}td,th{border-bottom:1px solid #e5e7eb;padding:8px;text-align:left;font-size:14px}h2{font-size:16px;margin-top:28px}p{font-size:13px;color:#4b5563}</style></head>
-  <body><h1>Grace Community Church — Ministry Report</h1><p>Generated ${new Date().toLocaleString()}</p>
+  <body><h1>Maranatha Prayer House — Ministry Report</h1><p>Generated ${new Date().toLocaleString()}</p>
   <table>${rows.map(([label, value]) => `<tr><th>${label}</th><td>${value ?? 0}</td></tr>`).join('')}</table>
   <h2>Verified giving</h2><p>${giving}</p>
   <p style="margin-top:30px">Only verified donations are counted. No demo figures are included.</p>

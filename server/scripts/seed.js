@@ -71,21 +71,22 @@ async function main() {
 
   await Settings.create({
     key: 'site',
-    churchName: 'Grace Community Church',
+    churchName: 'Maranatha Prayer House',
     tagline: 'A place to belong, believe and become',
-    siteTitle: 'Grace Community Church | Faith, Hope & Love',
-    description: 'Join Grace Community Church — a welcoming, spirit-filled community growing together in faith, hope and love.',
+    siteTitle: 'Maranatha Prayer House | Faith, Hope & Love',
+    description: 'Join Maranatha Prayer House — a welcoming, spirit-filled community growing together in faith, hope and love.',
     logo: '', favicon: '', heroImage: IMG.hero, heroVideo: '',
     introBackground: IMG.interior, introEnabled: true,
-    introText: 'Grace Community Church', introSubtext: 'Welcome to a place of grace and belonging', introDuration: 4200,
+    introText: 'Maranatha Prayer House', introSubtext: 'Welcome to a place of grace and belonging', introDuration: 4200,
+    languages: { enabled: ['en', 'te', 'hi'], default: 'en' },
     address: '1427 Riverside Avenue, Springfield, IL 62704',
     phone: '+1 (217) 555-0147', email: 'hello@gracecommunity.org',
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=1427+Riverside+Avenue+Springfield+IL',
     serviceTimes: 'Sundays 9:00 AM & 11:00 AM • Wednesdays 7:00 PM',
     givingEnabled: true,
     givingNote: 'Your generosity supports worship, outreach and care in our city.',
-    givingBankDetails: 'Grace Community Church\nAccount: 000123456789\nRouting: 021000021\nReference: use the donation reference',
-    seo: { metaTitle: 'Grace Community Church', metaDescription: 'A welcoming church community in Springfield, IL. Join us for worship, growth and belonging.', keywords: 'church, worship, sermons, Springfield, faith, community' },
+    givingBankDetails: 'Maranatha Prayer House\nAccount: 000123456789\nRouting: 021000021\nReference: use the donation reference',
+    seo: { metaTitle: 'Maranatha Prayer House', metaDescription: 'A welcoming church community in Springfield, IL. Join us for worship, growth and belonging.', keywords: 'church, worship, sermons, Springfield, faith, community' },
     homepage: {
       welcomeTitle: 'A family of faith, growing together',
       welcomeText: 'We are a community of believers following Jesus Christ, committed to loving God, loving people and making a difference in our world. Everyone is welcome here.',
@@ -104,7 +105,7 @@ async function main() {
         enabled: true,
         mediaUrl: '',
         mediaType: 'none',
-        title: 'Grace Community Church',
+        title: 'Maranatha Prayer House',
         subtitle: 'A place to belong, believe and become',
         durationMs: 4200,
         skippable: true,
@@ -194,21 +195,21 @@ async function main() {
   ]);
 
   await Page.insertMany([
-    { title: 'About Us', slug: 'about', content: '<p>Grace Community Church is a welcoming family of faith in Springfield, Illinois. We believe the church is not a building but a community of people transformed by the grace of God.</p><h2>Our Vision</h2><p>To be a Christ-centred community where every person can encounter God, grow in faith and serve the world with love.</p>', showInMenu: true, menuOrder: 0, published: true },
+    { title: 'About Us', slug: 'about', content: '<p>Maranatha Prayer House is a welcoming family of faith in Springfield, Illinois. We believe the church is not a building but a community of people transformed by the grace of God.</p><h2>Our Vision</h2><p>To be a Christ-centred community where every person can encounter God, grow in faith and serve the world with love.</p>', showInMenu: true, menuOrder: 0, published: true },
     { title: 'Give', slug: 'give', content: '<p>Your generosity helps us share the gospel, serve our community and support missions around the world. Give online or in person during our Sunday services.</p>', showInMenu: false, published: true },
     { title: 'FAQ', slug: 'faq', content: '<h2>Frequently Asked Questions</h2><p><strong>What time are services?</strong> Sundays at 9:00 AM and 11:00 AM.</p><p><strong>Is there children’s ministry?</strong> Yes, during both Sunday services.</p>', showInMenu: false, published: true }
   ]);
 
   await Section.insertMany([
-    { key: 'hero', type: 'hero', title: 'Welcome to Grace', description: 'A place to belong, believe and become.', image: IMG.hero, layout: 'fullscreen', buttons: [{ label: 'Join Us', href: '#services', variant: 'primary' }, { label: 'Watch Sermons', href: '/sermons', variant: 'outline' }], order: 0, visible: true },
+    { key: 'hero', type: 'hero', title: 'Welcome to Maranatha', description: 'A place to belong, believe and become.', image: IMG.hero, layout: 'fullscreen', buttons: [{ label: 'Join Us', href: '#services', variant: 'primary' }, { label: 'Watch Sermons', href: '/sermons', variant: 'outline' }], order: 0, visible: true },
     { key: 'services', type: 'services', title: 'Join Us This Week', description: 'There is a place for you here.', order: 1, visible: true },
     { key: 'about', type: 'about', title: 'A family of faith, growing together', description: 'We are a community of believers following Jesus Christ, committed to loving God, loving people and making a difference in our world.', image: IMG.interior, order: 2, visible: true },
     { key: 'bible-verse', type: 'bibleVerse', title: 'Verse of the Day', description: '', image: IMG.bible, layout: 'parallax', order: 3, visible: true },
-    { key: 'events', type: 'events', title: 'Upcoming Events', description: 'There is always something happening at Grace.', order: 4, visible: true },
+    { key: 'events', type: 'events', title: 'Upcoming Events', description: 'There is always something happening at Maranatha.', order: 4, visible: true },
     { key: 'sermons', type: 'sermons', title: 'Latest Messages', description: 'Be encouraged by the Word of God.', order: 5, visible: true },
     { key: 'ministries', type: 'ministries', title: 'Find Your Place', description: 'There is a ministry for every season of life.', order: 6, visible: true },
     { key: 'testimonials', type: 'testimonials', title: 'Stories of Grace', description: 'Lives changed by God’s love.', order: 7, visible: true },
-    { key: 'gallery', type: 'gallery', title: 'Life at Grace', description: 'Moments we share together.', order: 8, visible: true },
+    { key: 'gallery', type: 'gallery', title: 'Life at Maranatha', description: 'Moments we share together.', order: 8, visible: true },
     { key: 'prayer', type: 'prayer', title: 'We Are Here to Pray', description: 'Share your request with our prayer team.', image: IMG.prayer, order: 9, visible: true },
     { key: 'contact', type: 'contact', title: 'Come Say Hello', description: 'We would love to hear from you.', order: 10, visible: true }
   ]);

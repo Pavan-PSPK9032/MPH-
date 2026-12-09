@@ -46,7 +46,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div><h1 className="font-display text-3xl">Dashboard</h1><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Welcome back — here’s what’s happening at Grace.</p></div>
+        <div><h1 className="font-display text-3xl">Dashboard</h1><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Welcome back — here’s what’s happening at the church.</p></div>
         <div className="flex flex-wrap gap-2"><Link to="/admin/settings" className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium hover:border-amber-400 dark:border-white/10"><Icon name="Settings" size={14} className="mr-1.5 inline" />Settings</Link><a href="/" target="_blank" className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white dark:bg-white dark:text-slate-900"><Icon name="ExternalLink" size={14} className="mr-1.5 inline" />View site</a></div>
       </div>
 
@@ -87,7 +87,7 @@ export default function Dashboard() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Panel title="Upcoming events" icon="CalendarDays" action={<Link to="/admin/events" className="text-[0.7rem] text-amber-600 hover:underline">Manage</Link>}>
-          {data.upcomingEvents.length ? <div className="space-y-3">{data.upcomingEvents.map((e) => <div key={e._id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/5"><span className="flex h-9 w-9 flex-col items-center justify-center rounded-lg bg-amber-400/15 text-amber-700 dark:text-amber-300"><span className="text-sm font-bold leading-none">{new Date(e.startDate).getDate()}</span><span className="text-[0.55rem] uppercase">{new Date(e.startDate).toLocaleString('en', { month: 'short' })}</span></span><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{e.title}</p><p className="text-[0.68rem] text-slate-500">{e.location || 'Grace Church'}</p></div></div>)}</div> : <EmptyState title="No upcoming events" icon="Calendar" />}
+          {data.upcomingEvents.length ? <div className="space-y-3">{data.upcomingEvents.map((e) => <div key={e._id} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/5"><span className="flex h-9 w-9 flex-col items-center justify-center rounded-lg bg-amber-400/15 text-amber-700 dark:text-amber-300"><span className="text-sm font-bold leading-none">{new Date(e.startDate).getDate()}</span><span className="text-[0.55rem] uppercase">{new Date(e.startDate).toLocaleString('en', { month: 'short' })}</span></span><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{e.title}</p><p className="text-[0.68rem] text-slate-500">{e.location || 'Church'}</p></div></div>)}</div> : <EmptyState title="No upcoming events" icon="Calendar" />}
         </Panel>
         <Panel title="Recent messages" icon="Mail" action={<Link to="/admin/messages" className="text-[0.7rem] text-amber-600 hover:underline">View all</Link>}>
           {data.recentMessages.length ? <div className="space-y-3">{data.recentMessages.map((m) => <div key={m._id} className="rounded-xl bg-slate-50 p-3 dark:bg-white/5"><p className="text-xs font-semibold">{m.name} <span className="font-normal text-slate-400">· {m.subject}</span></p><p className="mt-1 line-clamp-2 text-[0.7rem] text-slate-500">{m.message}</p></div>)}</div> : <EmptyState title="No messages yet" icon="Mail" />}

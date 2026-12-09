@@ -28,7 +28,7 @@ function Preview({ theme }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10" style={{ background: c.background, color: c.text, fontFamily: `'${theme.fonts?.body || 'Inter'}', sans-serif` }}>
       <div className="flex items-center justify-between px-5 py-4" style={{ background: c.surface }}>
-        <span style={{ fontFamily: `'${theme.fonts?.heading || 'serif'}', serif` }} className="text-sm font-bold">Grace Community</span>
+        <span style={{ fontFamily: `'${theme.fonts?.heading || 'serif'}', serif` }} className="text-sm font-bold">Maranatha Prayer House</span>
         <div className="flex gap-3 text-[0.6rem] opacity-70"><span>Home</span><span>About</span><span>Events</span></div>
       </div>
       <div className="relative px-6 py-10 text-center" style={{ background: `linear-gradient(135deg, ${c.secondary}, ${c.surface})` }}>

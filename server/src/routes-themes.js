@@ -405,6 +405,10 @@ export function themeRoutes(router) {
   router.patch('/member/preferences', protectMember, asyncHandler(async (req, res) => {
     const prefs = req.member.preferences?.toObject ? req.member.preferences.toObject() : { ...(req.member.preferences || {}) };
     if (typeof req.body?.introEnabled === 'boolean') prefs.introEnabled = req.body.introEnabled;
+    // The website language follows the member to every device.
+    if (typeof req.body?.language === 'string' && ['en', 'te', 'hi'].includes(req.body.language)) {
+      prefs.language = req.body.language;
+    }
     req.member.preferences = prefs;
     await req.member.save({ validateBeforeSave: false });
     res.json({ preferences: req.member.preferences });

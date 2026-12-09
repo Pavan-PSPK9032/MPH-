@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
+import { I18nProvider } from './i18n';
 import PublicLayout from './components/PublicLayout';
 import Intro from './components/Intro';
 import { Toasts } from './components/ui';
@@ -95,7 +96,7 @@ function App() {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <SiteProvider><App /></SiteProvider>
+      <SiteProvider><I18nProvider><App /></I18nProvider></SiteProvider>
     </BrowserRouter>
   </StrictMode>
 );

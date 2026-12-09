@@ -2,32 +2,36 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Icon from './Icon';
+import LanguageSwitcher from './LanguageSwitcher';
 import { useSite } from '../context/SiteContext';
+import { useI18n } from '../i18n';
 import { api } from '../lib/api';
 
 const NAV = [
-  { label: 'Home', to: '/' },
-  { label: 'About', to: '/about' },
-  { label: 'Services', to: '/services' },
-  { label: 'Events', to: '/events' },
-  { label: 'Sermons', to: '/sermons' },
-  { label: 'Ministries', to: '/ministries' },
-  { label: 'Gallery', to: '/gallery' },
-  { label: 'Give', to: '/donations' },
-  { label: 'Contact', to: '/contact' },
-  { label: 'Theme Studio', to: '/theme-studio' }
+  { key: 'nav.home', to: '/' },
+  { key: 'nav.about', to: '/about' },
+  { key: 'nav.services', to: '/services' },
+  { key: 'nav.events', to: '/events' },
+  { key: 'nav.sermons', to: '/sermons' },
+  { key: 'nav.ministries', to: '/ministries' },
+  { key: 'nav.gallery', to: '/gallery' },
+  { key: 'nav.give', to: '/donations' },
+  { key: 'nav.contact', to: '/contact' },
+  { key: 'nav.themeStudio', to: '/theme-studio' }
 ];
 
 function Logo({ compact = false }) {
   const { settings } = useSite();
+  const { lang, t } = useI18n();
+  const name = lang === 'en' ? (settings.churchName || t('brand.name')) : t('brand.name');
   return (
     <Link to="/" className="group flex items-center gap-3">
       <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary to-accent text-white shadow-lg shadow-primary/25">
-        {settings.logo ? <img src={settings.logo} alt="Logo" className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={24} className="glow-cross" />}
+        {settings.logo ? <img src={settings.logo} alt={name} className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={24} className="glow-cross" />}
       </span>
       {!compact && (
         <span className="hidden leading-tight sm:block">
-          <span className="block max-w-[10rem] truncate font-display text-lg font-semibold tracking-wide lg:max-w-none sm:text-xl">{settings.churchName}</span>
+          <span className="block max-w-[10rem] truncate font-display text-lg font-semibold tracking-wide lg:max-w-none sm:text-xl">{name}</span>
           <span className="block max-w-[10rem] truncate text-[0.62rem] uppercase tracking-[0.2em] text-muted lg:max-w-none">{settings.tagline}</span>
         </span>
       )}
@@ -36,13 +40,14 @@ function Logo({ compact = false }) {
 }
 
 function SearchOverlay({ open, onClose }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!query.trim()) { setResults([]); return; }
-    const t = setTimeout(async () => {
+    if (!query.trim()) { setResults([]); return undefined; }
+    const timer = setTimeout(async () => {
       setLoading(true);
       try {
         const [events, sermons, pages] = await Promise.all([
@@ -51,14 +56,14 @@ function SearchOverlay({ open, onClose }) {
           api.get(`/public/pages?search=${encodeURIComponent(query)}&limit=4`)
         ]);
         setResults([
-          ...events.data.map((d) => ({ label: d.title, meta: 'Event', to: `/events/${d.slug}` })),
-          ...sermons.data.map((d) => ({ label: d.title, meta: 'Sermon', to: `/sermons/${d.slug}` })),
-          ...pages.data.map((d) => ({ label: d.title, meta: 'Page', to: `/pages/${d.slug}` }))
+          ...events.data.map((d) => ({ label: d.title, meta: t('search.event'), to: `/events/${d.slug}` })),
+          ...sermons.data.map((d) => ({ label: d.title, meta: t('search.sermon'), to: `/sermons/${d.slug}` })),
+          ...pages.data.map((d) => ({ label: d.title, meta: t('search.page'), to: `/pages/${d.slug}` }))
         ]);
       } catch { setResults([]); } finally { setLoading(false); }
     }, 250);
-    return () => clearTimeout(t);
-  }, [query]);
+    return () => clearTimeout(timer);
+  }, [query, t]);
 
   return (
     <AnimatePresence>
@@ -67,13 +72,13 @@ function SearchOverlay({ open, onClose }) {
           <motion.div className="mx-auto mt-[12vh] w-[min(620px,92vw)] overflow-hidden rounded-2xl bg-surface shadow-2xl" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3 border-b border-[color-mix(in_srgb,var(--muted)_15%,transparent)] px-5 py-4">
               <Icon name="Search" size={20} className="text-primary" />
-              <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search events, sermons, pages..." className="w-full bg-transparent text-sm outline-none" />
-              <button onClick={onClose} className="text-muted hover:text-ink"><Icon name="X" size={18} /></button>
+              <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search.eventsPlaceholder')} className="w-full bg-transparent text-sm outline-none" />
+              <button onClick={onClose} aria-label={t('common.close')} className="text-muted hover:text-ink"><Icon name="X" size={18} /></button>
             </div>
             <div className="max-h-[55vh] overflow-y-auto p-3">
-              {loading && <p className="p-4 text-center text-sm text-muted">Searching...</p>}
-              {!loading && query && !results.length && <p className="p-6 text-center text-sm text-muted">No results found.</p>}
-              {!query && <p className="p-6 text-center text-sm text-muted">Start typing to search the website.</p>}
+              {loading && <p className="p-4 text-center text-sm text-muted">{t('common.searching')}</p>}
+              {!loading && query && !results.length && <p className="p-6 text-center text-sm text-muted">{t('common.noResults')}</p>}
+              {!query && <p className="p-6 text-center text-sm text-muted">{t('common.searchHint')}</p>}
               {results.map((r, i) => (
                 <Link key={i} to={r.to} onClick={onClose} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3 transition hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]">
                   <span className="text-sm font-medium">{r.label}</span>
@@ -90,6 +95,7 @@ function SearchOverlay({ open, onClose }) {
 
 export default function PublicLayout() {
   const { settings, socialLinks, menuPages, dailyVerse } = useSite();
+  const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -104,9 +110,9 @@ export default function PublicLayout() {
   useEffect(() => { setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'instant' }); }, [location.pathname]);
 
   const links = useMemo(() => [
-    ...NAV,
+    ...NAV.map((item) => ({ label: t(item.key), to: item.to })),
     ...menuPages.filter((p) => !NAV.some((n) => n.to === `/pages/${p.slug}`)).map((p) => ({ label: p.title, to: `/pages/${p.slug}` }))
-  ], [menuPages]);
+  ], [menuPages, t]);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -123,13 +129,14 @@ export default function PublicLayout() {
               ))}
             </nav>
             <div className="flex items-center gap-1.5">
-              <button onClick={() => setSearchOpen(true)} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Search"><Icon name="Search" size={19} /></button>
-              <Link to="/theme-studio" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Theme Studio" title="Theme Studio">
+              <button onClick={() => setSearchOpen(true)} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label={t('nav.search')} title={t('nav.search')}><Icon name="Search" size={19} /></button>
+              <LanguageSwitcher />
+              <Link to="/theme-studio" className="hidden rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary sm:block" aria-label={t('nav.themeStudio')} title={t('nav.themeStudio')}>
                 <Icon name="Palette" size={19} />
               </Link>
-              <Link to="/member" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label="Member portal" title="Member portal"><Icon name="Users" size={19} /></Link>
-              <div className="hidden sm:block"><Link to="/prayer" className="btn btn-primary !px-4 !py-2.5 text-xs"><Icon name="Heart" size={15} /> Pray With Us</Link></div>
-              <button onClick={() => setMenuOpen((v) => !v)} className="rounded-full p-2.5 text-ink xl:hidden" aria-label="Menu">
+              <Link to="/member" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label={t('nav.member')} title={t('nav.member')}><Icon name="Users" size={19} /></Link>
+              <div className="hidden sm:block"><Link to="/prayer" className="btn btn-primary !px-4 !py-2.5 text-xs"><Icon name="Heart" size={15} /> {t('nav.prayer')}</Link></div>
+              <button onClick={() => setMenuOpen((v) => !v)} className="rounded-full p-2.5 text-ink xl:hidden" aria-label={t('nav.menu')}>
                 <Icon name={menuOpen ? 'X' : 'Menu'} size={22} />
               </button>
             </div>
@@ -148,8 +155,12 @@ export default function PublicLayout() {
                   {item.label}
                 </NavLink>
               ))}
-              <Link to="/member" className="btn btn-ghost mt-2 !justify-start"><Icon name="Users" size={16} /> Member portal</Link>
-              <Link to="/admin" className="btn btn-outline mt-1 !justify-start">Admin</Link>
+              <div className="mt-2 flex items-center justify-between rounded-xl border border-[color-mix(in_srgb,var(--muted)_18%,transparent)] px-3 py-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">{t('nav.language')}</span>
+                <LanguageSwitcher compact />
+              </div>
+              <Link to="/member" className="btn btn-ghost mt-1 !justify-start"><Icon name="Users" size={16} /> {t('nav.member')}</Link>
+              <Link to="/admin" className="btn btn-outline mt-1 !justify-start">{t('nav.admin')}</Link>
             </motion.nav>
           </motion.div>
         )}
@@ -167,17 +178,17 @@ export default function PublicLayout() {
               <p className="mt-3 font-display text-lg italic text-amber-200/80">{dailyVerse ? `“${dailyVerse.text}” — ${dailyVerse.reference}` : ''}</p>
             </div>
             <div>
-              <h3 className="mb-5 font-display text-lg text-white">Explore</h3>
+              <h3 className="mb-5 font-display text-lg text-white">{t('footer.explore')}</h3>
               <ul className="space-y-3 text-sm">
                 {links.map((l) => <li key={l.to}><Link className="transition hover:text-amber-200" to={l.to}>{l.label}</Link></li>)}
-                <li><Link className="transition hover:text-amber-200" to="/prayer">Prayer Request</Link></li>
-                <li><Link className="transition hover:text-amber-200" to="/member">Member Portal</Link></li>
-                <li><Link className="transition hover:text-amber-200" to="/bible">Bible Assistant</Link></li>
-                <li><Link className="transition hover:text-amber-200" to="/reading-plan">Reading Plan</Link></li>
+                <li><Link className="transition hover:text-amber-200" to="/prayer">{t('footer.prayerRequest')}</Link></li>
+                <li><Link className="transition hover:text-amber-200" to="/member">{t('footer.memberPortal')}</Link></li>
+                <li><Link className="transition hover:text-amber-200" to="/bible">{t('nav.bible')}</Link></li>
+                <li><Link className="transition hover:text-amber-200" to="/reading-plan">{t('nav.readingPlan')}</Link></li>
               </ul>
             </div>
             <div>
-              <h3 className="mb-5 font-display text-lg text-white">Connect</h3>
+              <h3 className="mb-5 font-display text-lg text-white">{t('footer.connect')}</h3>
               <ul className="space-y-3 text-sm">
                 {settings.address && <li className="flex gap-3"><Icon name="MapPin" size={17} className="mt-0.5 shrink-0 text-amber-200" />{settings.address}</li>}
                 {settings.phone && <li className="flex gap-3"><Icon name="Phone" size={17} className="shrink-0 text-amber-200" /><a href={`tel:${settings.phone}`}>{settings.phone}</a></li>}
@@ -193,17 +204,17 @@ export default function PublicLayout() {
               </div>
             </div>
             <div>
-              <h3 className="mb-5 font-display text-lg text-white">Service Times</h3>
-              <p className="text-sm leading-relaxed text-white/60">{settings.serviceTimes || 'Join us this Sunday.'}</p>
-              <Link to="/contact" className="btn btn-outline mt-6 !border-white/30 !text-white hover:!bg-white hover:!text-slate-900">Get in touch</Link>
+              <h3 className="mb-5 font-display text-lg text-white">{t('footer.serviceTimes')}</h3>
+              <p className="text-sm leading-relaxed text-white/60">{settings.serviceTimes || t('footer.defaultTimes')}</p>
+              <Link to="/contact" className="btn btn-outline mt-6 !border-white/30 !text-white hover:!bg-white hover:!text-slate-900">{t('common.getInTouch')}</Link>
             </div>
           </div>
           <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} {settings.churchName}. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} {settings.churchName || t('brand.name')}. {t('footer.rights')}</p>
             <div className="flex items-center gap-4">
-              <button onClick={() => window.dispatchEvent(new Event('gcc:replay-intro'))} className="transition hover:opacity-80">Replay intro</button>
-              <Link to="/theme-studio" className="transition hover:opacity-80">Theme Studio</Link>
-              <Link to="/admin" className="transition hover:opacity-80">Website preview & admin</Link>
+              <button onClick={() => window.dispatchEvent(new Event('gcc:replay-intro'))} className="transition hover:opacity-80">{t('footer.replayIntro')}</button>
+              <Link to="/theme-studio" className="transition hover:opacity-80">{t('nav.themeStudio')}</Link>
+              <Link to="/admin" className="transition hover:opacity-80">{t('footer.preview')}</Link>
             </div>
           </div>
         </div>

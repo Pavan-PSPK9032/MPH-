@@ -90,6 +90,39 @@ button { cursor: pointer; }
 input, textarea, select { font-family: inherit; }
 
 .font-display { font-family: var(--font-display); }
+
+/* ------------------------- Telugu and Hindi ------------------------- */
+/* The Latin display faces have no Indic glyphs, so each language gets a
+   Unicode font first in the stack. Extra line height stops matras from
+   overlapping the next line. */
+:lang(te) body,
+:lang(te) input,
+:lang(te) textarea,
+:lang(te) select,
+:lang(te) button {
+  font-family: 'Noto Sans Telugu', 'Inter', system-ui, sans-serif;
+  line-height: 1.75;
+}
+:lang(te) h1, :lang(te) h2, :lang(te) h3, :lang(te) h4, :lang(te) h5,
+:lang(te) .font-display {
+  font-family: 'Noto Sans Telugu', 'Cormorant Garamond', Georgia, serif;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+:lang(hi) body,
+:lang(hi) input,
+:lang(hi) textarea,
+:lang(hi) select,
+:lang(hi) button {
+  font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+  line-height: 1.75;
+}
+:lang(hi) h1, :lang(hi) h2, :lang(hi) h3, :lang(hi) h4, :lang(hi) h5,
+:lang(hi) .font-display {
+  font-family: 'Noto Sans Devanagari', 'Cormorant Garamond', Georgia, serif;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
 .text-gradient {
   background: linear-gradient(120deg, var(--primary), var(--accent), var(--primary));
   -webkit-background-clip: text; background-clip: text; color: transparent;
