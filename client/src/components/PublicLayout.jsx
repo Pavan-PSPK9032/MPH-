@@ -10,15 +10,24 @@ import { api } from '../lib/api';
 const NAV = [
   { key: 'nav.home', to: '/' },
   { key: 'nav.about', to: '/about' },
+  { key: 'nav.digitalBible', to: '/digital-bible' },
+  { key: 'nav.verseStudio', to: '/verse-studio' },
+  { key: 'nav.songbook', to: '/songbook' },
+  { key: 'nav.videos', to: '/videos' },
   { key: 'nav.services', to: '/services' },
   { key: 'nav.events', to: '/events' },
-  { key: 'nav.sermons', to: '/sermons' },
   { key: 'nav.ministries', to: '/ministries' },
   { key: 'nav.gallery', to: '/gallery' },
   { key: 'nav.give', to: '/donations' },
   { key: 'nav.contact', to: '/contact' },
-  { key: 'nav.themeStudio', to: '/theme-studio' }
+  { key: 'nav.themeStudio', to: '/theme-studio' },
+  { key: 'nav.sermons', to: '/sermons' },
+  { key: 'nav.bible', to: '/bible' },
+  { key: 'nav.readingPlan', to: '/reading-plan' }
 ];
+
+// Desktop header keeps the main links only; the full list stays in the footer and mobile menu.
+const TOP_LINKS = new Set(['/', '/about', '/digital-bible', '/verse-studio', '/songbook', '/videos', '/events', '/contact']);
 
 function Logo({ compact = false }) {
   const { settings } = useSite();
@@ -94,7 +103,7 @@ function SearchOverlay({ open, onClose }) {
 }
 
 export default function PublicLayout() {
-  const { settings, socialLinks, menuPages, dailyVerse } = useSite();
+  const { settings, socialLinks, menuPages, dailyVerse, mode, toggleMode } = useSite();
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -121,20 +130,21 @@ export default function PublicLayout() {
           <div className={`flex items-center justify-between gap-4 rounded-2xl px-4 py-3 transition-all duration-500 ${scrolled ? 'shadow-xl shadow-black/5' : 'bg-transparent'}`}
             style={scrolled ? { background: 'color-mix(in srgb, var(--header-bg) 88%, transparent)', backdropFilter: 'blur(18px)' } : undefined}>
             <Logo />
-            <nav className="hidden items-center gap-0.5 xl:flex">
-              {links.slice(0, 10).map((item) => (
-                <NavLink key={item.to} to={item.to} className={({ isActive }) => `rounded-full px-3 py-2 text-[0.82rem] font-medium transition ${isActive ? 'text-primary' : 'text-muted hover:text-ink'}`}>
+            <nav className="hidden items-center gap-0.5 xl:flex" aria-label={t('nav.menu')}>
+              {links.filter((item) => TOP_LINKS.has(item.to)).map((item) => (
+                <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => `whitespace-nowrap rounded-full px-2.5 py-2 text-[0.8rem] font-medium transition ${isActive ? 'text-primary' : 'text-muted hover:text-ink'}`}>
                   {item.label}
                 </NavLink>
               ))}
             </nav>
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
               <button onClick={() => setSearchOpen(true)} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label={t('nav.search')} title={t('nav.search')}><Icon name="Search" size={19} /></button>
               <LanguageSwitcher />
               <Link to="/theme-studio" className="hidden rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary sm:block" aria-label={t('nav.themeStudio')} title={t('nav.themeStudio')}>
                 <Icon name="Palette" size={19} />
               </Link>
-              <Link to="/member" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label={t('nav.member')} title={t('nav.member')}><Icon name="Users" size={19} /></Link>
+              <button onClick={toggleMode} className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label={t('nav.theme')} title={t('nav.theme')}><Icon name={mode === 'dark' ? 'Sun' : 'Moon'} size={19} /></button>
+              <Link to="/member" className="rounded-full p-2.5 text-muted transition hover:bg-[color-mix(in_srgb,var(--primary)_10%,transparent)] hover:text-primary" aria-label={t('nav.profile')} title={t('nav.profile')}><Icon name="Users" size={19} /></Link>
               <div className="hidden sm:block"><Link to="/prayer" className="btn btn-primary !px-4 !py-2.5 text-xs"><Icon name="Heart" size={15} /> {t('nav.prayer')}</Link></div>
               <button onClick={() => setMenuOpen((v) => !v)} className="rounded-full p-2.5 text-ink xl:hidden" aria-label={t('nav.menu')}>
                 <Icon name={menuOpen ? 'X' : 'Menu'} size={22} />
@@ -185,6 +195,8 @@ export default function PublicLayout() {
                 <li><Link className="transition hover:text-amber-200" to="/member">{t('footer.memberPortal')}</Link></li>
                 <li><Link className="transition hover:text-amber-200" to="/bible">{t('nav.bible')}</Link></li>
                 <li><Link className="transition hover:text-amber-200" to="/reading-plan">{t('nav.readingPlan')}</Link></li>
+                <li><a className="transition hover:text-amber-200" href="https://www.youtube.com/@mphsubhashnagar5999" target="_blank" rel="noreferrer">YouTube</a></li>
+                <li><a className="transition hover:text-amber-200" href="https://mph-songs.vercel.app/" target="_blank" rel="noreferrer">MPH Songs</a></li>
               </ul>
             </div>
             <div>

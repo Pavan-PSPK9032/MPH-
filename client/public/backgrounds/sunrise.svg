@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1160" viewBox="0 0 880 1160">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1d5e"/><stop offset="0.38" stop-color="#c2496b"/><stop offset="0.68" stop-color="#f59f4b"/><stop offset="1" stop-color="#ffe9a8"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.72" r="0.55"><stop offset="0" stop-color="#fffbe0"/><stop offset="0.35" stop-color="#ffd777" stop-opacity="0.85"/><stop offset="1" stop-color="#ffd777" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="880" height="1160" fill="url(#sky)"/>
+  <rect width="880" height="1160" fill="url(#glow)"/>
+  <circle cx="440" cy="800" r="130" fill="#fff6c9"/>
+  <g stroke="#ffe9a8" stroke-width="3" opacity="0.5">
+    <line x1="440" y1="800" x2="40" y2="520"/><line x1="440" y1="800" x2="220" y2="420"/><line x1="440" y1="800" x2="440" y2="360"/><line x1="440" y1="800" x2="660" y2="420"/><line x1="440" y1="800" x2="840" y2="520"/>
+  </g>
+  <path d="M0 900 Q200 850 420 900 T880 880 V1160 H0Z" fill="#5b2a4a" opacity="0.9"/>
+  <path d="M0 1000 Q260 950 520 1000 T880 980 V1160 H0Z" fill="#2f1733"/>
+  <g fill="#ffd98a" opacity="0.5"><ellipse cx="200" cy="260" rx="170" ry="30"/><ellipse cx="690" cy="340" rx="210" ry="34"/></g>
+</svg>

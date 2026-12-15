@@ -18,6 +18,7 @@ import { donationRoutes } from './src/routes-donations.js';
 import { adminExtraRoutes, publicAiRoutes } from './src/routes-admin.js';
 import { uploadRoutes, uploadDir } from './src/upload.js';
 import { applyBranding } from './src/branding.js';
+import { digitalRoutes, startIntegrationJobs } from './src/routes-digital.js';
 
 const app = express();
 const production = process.env.NODE_ENV === 'production';
@@ -121,6 +122,22 @@ app.use('/api/public/ai', rateLimit({
   message: { message: 'Too many questions. Please try again in a few minutes.' }
 }));
 
+app.use('/api/public/bible', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 400,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many Bible requests. Please slow down.' }
+}));
+
+app.use('/api/member/studio', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many studio actions. Please slow down.' }
+}));
+
 /* ----------------------------- Health ------------------------------- */
 const healthHandler = (req, res) => {
   const connected = isDbConnected();
@@ -164,6 +181,7 @@ publicAiRoutes(api);
 memberRoutes(api);
 themeRoutes(api);
 donationRoutes(api);
+digitalRoutes(api);
 adminCrud(api);
 publicCrud(api);
 uploadRoutes(api);
@@ -184,7 +202,7 @@ app.get('/sitemap.xml', asyncHandler(async (req, res) => {
     Page.find({ published: true }).select('slug').limit(1000).lean()
   ]);
   const paths = [
-    '/', '/about', '/services', '/events', '/sermons', '/ministries', '/gallery', '/prayer', '/donations', '/contact', '/bible', '/member', '/theme-studio',
+    '/', '/about', '/services', '/events', '/sermons', '/videos', '/digital-bible', '/verse-studio', '/songbook', '/ministries', '/gallery', '/prayer', '/donations', '/contact', '/bible', '/member', '/theme-studio',
     ...events.filter((d) => d.slug).map((d) => `/events/${d.slug}`),
     ...sermons.filter((d) => d.slug).map((d) => `/sermons/${d.slug}`),
     ...pages.filter((d) => d.slug).map((d) => `/pages/${d.slug}`)
@@ -227,6 +245,7 @@ async function connectWithRetry() {
       await connectDB();
       console.log('[api] database ready');
       await applyBranding();
+      startIntegrationJobs();
       return;
     } catch (err) {
       console.error('[db] could not connect to MongoDB:', err.message);

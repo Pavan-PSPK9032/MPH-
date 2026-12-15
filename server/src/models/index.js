@@ -450,7 +450,16 @@ const memberSchema = new Schema({
     savedThemes: [{ type: Schema.Types.ObjectId, ref: 'Theme' }],
     favouriteThemes: [{ type: Schema.Types.ObjectId, ref: 'Theme' }],
     recentThemes: [{ slug: String, name: String, appliedAt: Date }],
-    introEnabled: { type: Boolean, default: true }
+    introEnabled: { type: Boolean, default: true },
+    // Website language (en, te, hi) synced from the language switcher.
+    language: { type: String, enum: ['en', 'te', 'hi'], default: 'en' },
+    // Digital Bible library.
+    favouriteVerses: { type: [String], default: [] },
+    readingHistory: [{ book: String, chapter: Number, verse: Number, at: Date }],
+    readingProgress: { type: Schema.Types.Mixed, default: {} },
+    // Songbook library.
+    favouriteSongs: { type: [String], default: [] },
+    recentSongs: [{ songId: String, at: Date }]
   },
   phone: { type: String, default: '', maxlength: 40 },
   address: { type: String, default: '', maxlength: 300 },
@@ -547,6 +556,184 @@ const readingPlanSchema = new Schema({
 readingPlanSchema.index({ published: 1, day: 1 });
 
 export const ReadingPlan = models.ReadingPlan || model('ReadingPlan', readingPlanSchema);
+
+/* --------------------- Digital Bible & integrations ------------------ */
+const bibleTranslationSchema = new Schema({
+  code: { type: String, required: true, unique: true }, // en, te, hi
+  name: { type: String, required: true },
+  language: { type: String, required: true },
+  versionSlug: { type: String, required: true }, // Midvash version slug
+  shortName: { type: String, default: '' },
+  source: { type: String, default: 'Midvash Bible API' },
+  sourceUrl: { type: String, default: 'https://api.midvash.com' },
+  license: { type: String, default: '' },
+  copyright: { type: String, default: '' },
+  enabled: { type: Boolean, default: true },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+export const BibleTranslation = models.BibleTranslation || model('BibleTranslation', bibleTranslationSchema);
+
+const bibleBookSchema = new Schema({
+  slug: { type: String, required: true },
+  bookId: { type: Number, default: 0 },
+  name: { type: String, required: true },
+  testament: { type: String, enum: ['old', 'new'], default: 'old' },
+  category: { type: String, default: '' },
+  chapters: { type: Number, required: true },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+bibleBookSchema.index({ slug: 1 }, { unique: true });
+export const BibleBook = models.BibleBook || model('BibleBook', bibleBookSchema);
+
+const bibleChapterSchema = new Schema({
+  translation: { type: String, required: true }, // en, te, hi
+  book: { type: String, required: true },
+  chapter: { type: Number, required: true },
+  verses: [{ number: Number, text: String }],
+  reference: { type: String, default: '' },
+  fetchedAt: { type: Date, default: now }
+}, { timestamps: true });
+bibleChapterSchema.index({ translation: 1, book: 1, chapter: 1 }, { unique: true });
+export const BibleChapter = models.BibleChapter || model('BibleChapter', bibleChapterSchema);
+
+const bibleVerseSchema = new Schema({
+  translation: { type: String, required: true },
+  book: { type: String, required: true },
+  chapter: { type: Number, required: true },
+  verse: { type: Number, required: true },
+  text: { type: String, required: true }
+}, { timestamps: true });
+bibleVerseSchema.index({ translation: 1, book: 1, chapter: 1, verse: 1 }, { unique: true });
+bibleVerseSchema.index({ translation: 1, text: 'text' });
+export const BibleVerse = models.BibleVerse || model('BibleVerse', bibleVerseSchema);
+
+const dailyVerseScheduleSchema = new Schema({
+  // Date in the church timezone, formatted YYYY-MM-DD.
+  dateKey: { type: String, required: true, unique: true },
+  timezone: { type: String, default: 'Asia/Kolkata' },
+  reference: {
+    book: { type: String, required: true },
+    chapter: { type: Number, required: true },
+    verse: { type: Number, required: true }
+  },
+  displayReference: { type: String, default: '' },
+  translations: {
+    en: { text: String, reference: String },
+    te: { text: String, reference: String },
+    hi: { text: String, reference: String }
+  },
+  // Optional review note per language, written by an admin.
+  note: { en: String, te: String, hi: String },
+  background: { type: String, default: '' },
+  featured: { type: Boolean, default: false },
+  published: { type: Boolean, default: true },
+  auto: { type: Boolean, default: false },
+  createdBy: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+dailyVerseScheduleSchema.index({ published: 1, dateKey: 1 });
+schemaIndexes(dailyVerseScheduleSchema);
+function schemaIndexes(schema) { schema.index({ featured: 1, dateKey: -1 }); }
+export const DailyVerseSchedule = models.DailyVerseSchedule || model('DailyVerseSchedule', dailyVerseScheduleSchema);
+
+const posterBackgroundSchema = new Schema({
+  title: { type: String, required: true, maxlength: 80 },
+  category: {
+    type: String,
+    enum: ['nature', 'mountains', 'sunrise', 'clouds', 'cross', 'bible', 'worship', 'ocean', 'flowers', 'gradient', 'christmas', 'easter'],
+    default: 'nature'
+  },
+  url: { type: String, required: true },
+  publicId: { type: String, default: '' },
+  custom: { type: Boolean, default: true },
+  enabled: { type: Boolean, default: true },
+  order: { type: Number, default: 0 },
+  uploadedBy: { type: Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+posterBackgroundSchema.index({ enabled: 1, category: 1, order: 1 });
+export const PosterBackground = models.PosterBackground || model('PosterBackground', posterBackgroundSchema);
+
+const biblePosterDesignSchema = new Schema({
+  owner: { type: Schema.Types.ObjectId, ref: 'Member', required: true, index: true },
+  name: { type: String, required: true, maxlength: 80 },
+  format: { type: String, enum: ['portrait', 'square', 'landscape'], default: 'portrait' },
+  data: { type: Schema.Types.Mixed, default: {} },
+  thumbnail: { type: String, default: '' }
+}, { timestamps: true });
+biblePosterDesignSchema.index({ owner: 1, updatedAt: -1 });
+export const BiblePosterDesign = models.BiblePosterDesign || model('BiblePosterDesign', biblePosterDesignSchema);
+
+const youtubeVideoSchema = new Schema({
+  videoId: { type: String, required: true, unique: true },
+  title: { type: String, required: true },
+  description: { type: String, default: '' },
+  thumbnail: { type: String, default: '' },
+  publishedAt: Date,
+  url: { type: String, default: '' },
+  channelId: { type: String, default: '' },
+  category: {
+    type: String,
+    enum: ['sunday', 'worship', 'special', 'prayer', 'bible', 'live', 'other'],
+    default: 'other'
+  },
+  categoryManual: { type: Boolean, default: false },
+  duration: { type: String, default: '' },
+  source: { type: String, enum: ['rss', 'api'], default: 'rss' },
+  syncedAt: { type: Date, default: now }
+}, { timestamps: true });
+youtubeVideoSchema.index({ publishedAt: -1 });
+youtubeVideoSchema.index({ category: 1, publishedAt: -1 });
+export const YouTubeVideo = models.YouTubeVideo || model('YouTubeVideo', youtubeVideoSchema);
+
+const songCategorySchema = new Schema({
+  key: { type: String, required: true, unique: true },
+  name: { type: String, required: true },
+  order: { type: Number, default: 0 }
+}, { timestamps: true });
+export const SongCategory = models.SongCategory || model('SongCategory', songCategorySchema);
+
+const songSchema = new Schema({
+  sourceId: { type: String, required: true, unique: true },
+  number: { type: String, default: '' },
+  title: { type: String, required: true },
+  lyrics: { type: String, default: '' },
+  language: { type: String, default: 'te' },
+  category: { type: String, default: 'songs' },
+  source: { type: String, default: 'import' },
+  updatedAtSource: Date,
+  active: { type: Boolean, default: true }
+}, { timestamps: true });
+// Search uses case-insensitive regex queries; no text index here because the
+// collection has a `language` field (te/hi/en) that MongoDB would treat as a
+// text-search language override.
+songSchema.index({ title: 1 });
+songSchema.index({ category: 1, language: 1, active: 1 });
+export const Song = models.Song || model('Song', songSchema);
+
+const integrationSettingSchema = new Schema({
+  key: { type: String, required: true, unique: true },
+  enabled: { type: Boolean, default: true },
+  status: { type: String, enum: ['connected', 'not_configured', 'error', 'syncing'], default: 'not_configured' },
+  externalId: { type: String, default: '' },
+  handle: { type: String, default: '' },
+  lastSyncAt: Date,
+  lastSuccessAt: Date,
+  lastError: { type: String, default: '' },
+  details: { type: Schema.Types.Mixed, default: {} }
+}, { timestamps: true });
+export const IntegrationSetting = models.IntegrationSetting || model('IntegrationSetting', integrationSettingSchema);
+
+const syncLogSchema = new Schema({
+  integration: { type: String, required: true },
+  action: { type: String, default: 'sync' },
+  status: { type: String, enum: ['success', 'error', 'info'], default: 'info' },
+  message: { type: String, default: '' },
+  counts: { type: Schema.Types.Mixed, default: {} },
+  startedAt: { type: Date, default: now },
+  finishedAt: Date
+}, { timestamps: true });
+syncLogSchema.index({ integration: 1, createdAt: -1 });
+syncLogSchema.index({ createdAt: -1 }, { expireAfterSeconds: 60 * 60 * 24 * 90 });
+export const SyncLog = models.SyncLog || model('SyncLog', syncLogSchema);
 
 /* ------------------------------ Indexes ----------------------------- */
 // Query indexes for the public site and admin lists (unique slug/email/key

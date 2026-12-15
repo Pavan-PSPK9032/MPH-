@@ -7,9 +7,11 @@ import { useAuth } from '../store/auth';
 import { useToast } from '../store/toast';
 import { api } from '../lib/api';
 import { useI18n } from '../i18n';
+import { useSite } from '../context/SiteContext';
 
 export default function AdminAuth() {
   const { t } = useI18n();
+  const { settings } = useSite();
   const urlToken = new URLSearchParams(window.location.search).get('token') || '';
   const [mode, setMode] = useState(urlToken ? 'reset' : 'login');
   const [form, setForm] = useState({ email: '', password: '', newPassword: '', token: urlToken });
@@ -46,7 +48,7 @@ export default function AdminAuth() {
         <div className="absolute inset-0 bg-gradient-to-br from-[#0a0e1a]/70 via-[#0a0e1a]/50 to-[#0a0e1a]" />
         <div className="pulse-soft absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-300/20 blur-[100px]" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-yellow-600 text-white"><Icon name="Cross" size={24} /></div><span className="font-display text-xl">Maranatha Prayer House</span></div>
+          <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-amber-300 to-yellow-600 text-white">{settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={24} />}</div><span className="font-display text-xl">Maranatha Prayer House</span></div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
             <span className="text-xs font-bold uppercase tracking-[0.3em] text-amber-200">Admin Portal</span>
             <h1 className="mt-5 max-w-lg font-display text-5xl leading-tight">Shepherd your church’s digital home.</h1>
@@ -58,7 +60,7 @@ export default function AdminAuth() {
 
       <div className="flex items-center justify-center px-5 py-12 sm:px-10">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
-          <div className="mb-8 flex items-center gap-3 lg:hidden"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-white"><Icon name="Cross" size={22} /></div><span className="font-display text-lg">Maranatha Prayer House</span></div>
+          <div className="mb-8 flex items-center gap-3 lg:hidden"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-amber-500 text-white">{settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={22} />}</div><span className="font-display text-lg">Maranatha Prayer House</span></div>
           <span className="text-xs font-bold uppercase tracking-[0.25em] text-amber-300">{mode === 'login' ? t('auth.welcomeBack') : mode === 'forgot' ? t('auth.accountRecovery') : t('auth.chooseNewPassword')}</span>
           <h2 className="mt-3 font-display text-4xl">{mode === 'login' ? t('auth.signInTitle') : mode === 'forgot' ? t('auth.forgot') : t('auth.resetTitle')}</h2>
           <p className="mt-3 text-sm text-white/50">{mode === 'login' ? t('auth.adminHint') : mode === 'forgot' ? t('auth.forgotHint') : t('auth.resetHint')}</p>

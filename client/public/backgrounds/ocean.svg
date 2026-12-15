@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1160" viewBox="0 0 880 1160">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a55"/><stop offset="0.45" stop-color="#3f7ab5"/><stop offset="0.62" stop-color="#f4c98a"/><stop offset="0.65" stop-color="#1c5f8a"/><stop offset="1" stop-color="#082f4a"/></linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.6" r="0.35"><stop offset="0" stop-color="#fff3c4" stop-opacity="0.95"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="880" height="1160" fill="url(#sky)"/>
+  <rect width="880" height="1160" fill="url(#sun)"/>
+  <circle cx="440" cy="700" r="64" fill="#ffe9b0" opacity="0.9"/>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round">
+    <path d="M0 780 Q110 760 220 780 T440 780 T660 780 T880 780" stroke-width="4" opacity="0.35"/>
+    <path d="M0 840 Q110 818 220 840 T440 840 T660 840 T880 840" stroke-width="4" opacity="0.3"/>
+    <path d="M0 910 Q110 886 220 910 T440 910 T660 910 T880 910" stroke-width="5" opacity="0.25"/>
+    <path d="M0 990 Q110 964 220 990 T440 990 T660 990 T880 990" stroke-width="5" opacity="0.2"/>
+    <path d="M0 1080 Q110 1050 220 1080 T440 1080 T660 1080 T880 1080" stroke-width="6" opacity="0.16"/>
+  </g>
+  <g fill="#ffffff" opacity="0.5"><ellipse cx="200" cy="230" rx="190" ry="30"/><ellipse cx="660" cy="300" rx="210" ry="32"/></g>
+</svg>

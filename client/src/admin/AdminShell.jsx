@@ -8,6 +8,7 @@ import { useToast } from '../store/toast';
 import { api } from '../lib/api';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { useI18n } from '../i18n';
+import { useSite } from '../context/SiteContext';
 
 const GROUPS = [
   { label: 'Overview', items: [
@@ -25,6 +26,7 @@ const GROUPS = [
     { to: '/admin/pages', label: 'Pages', icon: 'FileText' },
     { to: '/admin/testimonials', label: 'Testimonials', icon: 'Quote' },
     { to: '/admin/verses', label: 'Bible Verses', icon: 'BookOpen' },
+    { to: '/admin/daily-verses', label: 'Daily Bible Verse', icon: 'CalendarDays' },
     { to: '/admin/reading-plans', label: 'Reading Plan', icon: 'BookOpen' },
     { to: '/admin/pastors', label: 'Pastors', icon: 'User' }
   ]},
@@ -45,6 +47,8 @@ const GROUPS = [
     { to: '/admin/section-builder', label: 'Homepage Builder', icon: 'Layers' },
     { to: '/admin/theme-manager', label: 'Theme Manager', icon: 'Palette' },
     { to: '/admin/languages', label: 'admin.languages', icon: 'Globe' },
+    { to: '/admin/integrations', label: 'Integrations', icon: 'Plug' },
+    { to: '/admin/backgrounds', label: 'Poster Backgrounds', icon: 'Image' },
     { to: '/admin/themes', label: 'Theme Studio', icon: 'Sparkles' },
     { to: '/admin/social-links', label: 'Social Links', icon: 'Share2' },
     { to: '/admin/settings', label: 'Settings', icon: 'Settings', adminOnly: true }
@@ -58,6 +62,7 @@ export default function AdminShell() {
   const [unread, setUnread] = useState(0);
   const { user, logout, refreshUser } = useAuth();
   const { t } = useI18n();
+  const { settings } = useSite();
   const push = useToast((s) => s.push);
   const navigate = useNavigate();
   const location = useLocation();
@@ -80,7 +85,7 @@ export default function AdminShell() {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-yellow-600 text-slate-900"><Icon name="Cross" size={22} /></div>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-amber-300 to-yellow-600 text-slate-900">{settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={22} />}</div>
         <div><p className="font-display text-base leading-tight text-white">{t('brand.name')}</p><p className="text-[0.6rem] uppercase tracking-[0.2em] text-amber-300/80">{t('admin.title')}</p></div>
         <button onClick={() => setSidebar(false)} className="ml-auto text-white/50 lg:hidden"><Icon name="X" size={20} /></button>
       </div>

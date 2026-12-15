@@ -1,5 +1,5 @@
 import {
-  Theme, ThemeAsset, SplashScreen, Member
+  Theme, ThemeAsset, SplashScreen, Member, Settings
 } from './models/index.js';
 import { protectMember, protect, role, asyncHandler } from './middleware.js';
 import { uniqueSlug } from './utils.js';
@@ -157,8 +157,9 @@ function pushRecent(member, snapshot) {
 export function themeRoutes(router) {
   /* ------------------------------ Public ------------------------------ */
   router.get('/public/splash', asyncHandler(async (req, res) => {
-    const splash = await SplashScreen.getSite();
+    const [splash, settings] = await Promise.all([SplashScreen.getSite(), Settings.getSite()]);
     res.json({
+      logo: settings.logo || '',
       enabled: splash.enabled !== false,
       mediaUrl: splash.mediaUrl || '',
       mediaType: splash.mediaType || 'none',

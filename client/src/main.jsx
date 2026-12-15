@@ -27,6 +27,11 @@ const DonationSuccess = extraPage('DonationSuccess');
 const BibleAssistant = extraPage('BibleAssistant');
 const ReadingPlanPage = extraPage('ReadingPlanPage');
 const ThemeStudioPage = lazy(() => import('./pages/ThemeStudioPage'));
+const digitalPage = (name) => lazy(() => import('./pages/DigitalPages').then((m) => ({ default: m[name] })));
+const DigitalBible = digitalPage('DigitalBible');
+const Videos = digitalPage('Videos');
+const Songbook = digitalPage('Songbook');
+const VerseStudioPage = lazy(() => import('./pages/VerseStudioPage'));
 const memberPage = (name) => lazy(() => import('./pages/MemberPages').then((m) => ({ default: m[name] })));
 const MemberPortal = memberPage('MemberPortal');
 const MemberReset = memberPage('MemberReset');
@@ -70,6 +75,10 @@ function App() {
           <Route path="/events/:slug" element={<EventDetail />} />
           <Route path="/sermons" element={<Sermons />} />
           <Route path="/sermons/:slug" element={<SermonDetail />} />
+          <Route path="/videos" element={<Videos />} />
+          <Route path="/digital-bible" element={<DigitalBible />} />
+          <Route path="/songbook" element={<Songbook />} />
+          <Route path="/verse-studio" element={<VerseStudioPage />} />
           <Route path="/ministries" element={<Ministries />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/donations" element={<Donations />} />

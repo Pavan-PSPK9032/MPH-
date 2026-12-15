@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1160" viewBox="0 0 880 1160">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3f4"/><stop offset="0.55" stop-color="#c9f0e4"/><stop offset="1" stop-color="#3d7a4a"/></linearGradient>
+    <radialGradient id="sun" cx="0.72" cy="0.2" r="0.4"><stop offset="0" stop-color="#fff7cc" stop-opacity="0.95"/><stop offset="1" stop-color="#fff7cc" stop-opacity="0"/></radialGradient>
+    <linearGradient id="h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc47f"/><stop offset="1" stop-color="#2f6b3d"/></linearGradient>
+    <linearGradient id="h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e8a52"/><stop offset="1" stop-color="#1c4728"/></linearGradient>
+  </defs>
+  <rect width="880" height="1160" fill="url(#sky)"/>
+  <rect width="880" height="1160" fill="url(#sun)"/>
+  <path d="M0 760 Q220 620 440 740 T880 700 V1160 H0Z" fill="url(#h1)"/>
+  <path d="M0 880 Q260 760 520 880 T880 860 V1160 H0Z" fill="url(#h2)"/>
+  <path d="M0 1010 Q300 930 620 1010 T880 990 V1160 H0Z" fill="#163a21"/>
+  <g fill="#ffffff" opacity="0.22"><ellipse cx="180" cy="220" rx="150" ry="34"/><ellipse cx="640" cy="300" rx="190" ry="38"/></g>
+</svg>

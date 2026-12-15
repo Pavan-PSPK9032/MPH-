@@ -4,6 +4,16 @@ A complete database-driven church website with a cinematic public experience and
 
 ## What is included
 
+### Digital church modules (new)
+- **Digital Bible** (`/digital-bible`): English (WEB), Telugu (IRV) and Hindi (IRV) from a real licensed API, 66 books, chapter navigation, verse compare across all three languages, keyword search, favourites, reading history/progress, text size and reading modes.
+- **Daily Bible Verse** on the homepage: one verse per date in the church timezone (`Asia/Kolkata`), language-aware text, share, PNG image download, “View in Bible”.
+- **Bible Verse Studio** (`/verse-studio`): Canvas poster editor with built-in and uploaded backgrounds, two/three-language text, drag positioning, fonts, colours, shadow, overlay, brightness, decorations, logo and PNG/JPG export (2× HD), saved member designs.
+- **Sermons & Videos** (`/videos`): official YouTube channel `@mphsubhashnagar5999` synced automatically, categories, search, in-site player.
+- **MPH Digital Songbook** (`/songbook`): search by title, number or lyrics, categories, language filter, favourites, recent songs, copy/share/print, authorised JSON import.
+- **Admin**: Daily Bible Verse schedule, Integrations status and sync page, Poster Backgrounds, logo on admin/member screens and splash.
+
+See [`docs/DIGITAL_UPGRADE.md`](docs/DIGITAL_UPGRADE.md) for API documentation, environment variables, integration setup, testing report and pending items.
+
 ### Public website
 - Cinematic splash intro with the admin-uploaded GIF, image or MP4/WebM, subtle 3D push-in, skip, replay, once-per-session playback, reduced-motion support and a media-failure fallback.
 - **Theme Studio** (`/theme-studio`): 13 designed themes plus seasonal themes, live preview, apply, favourites, recently used, custom theme creator, and safe import from JSON, CSS or an image palette. Each member keeps their own themes and active theme.

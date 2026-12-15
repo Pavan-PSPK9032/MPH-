@@ -148,7 +148,9 @@ export default function Intro({ onFinish, force = false }) {
             transition={{ duration: 1.3, ease: 'easeOut' }}
             className="glow-cross"
           >
-            {showFallback ? (
+            {config.logo ? (
+              <img src={config.logo} alt={t('brand.name')} className="h-28 w-28 rounded-2xl object-contain drop-shadow-[0_0_28px_rgba(212,175,55,0.55)] sm:h-36 sm:w-36" />
+            ) : showFallback ? (
               <svg className="h-24 w-24 sm:h-32 sm:w-32" viewBox="0 0 100 100" fill="none" aria-hidden="true">
                 <path d="M42 8h16v34h34v16H58v34H42V58H8V42h34z" fill="url(#splashGold)" />
                 <defs>

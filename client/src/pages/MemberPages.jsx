@@ -12,6 +12,7 @@ import { useTheme } from '../store/theme';
 import { useAuth } from '../store/auth';
 import { useToast } from '../store/toast';
 import { useI18n } from '../i18n';
+import { useSite } from '../context/SiteContext';
 
 const money = (amount, currency = 'usd') => {
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: String(currency).toUpperCase() }).format(Number(amount) || 0); }
@@ -42,6 +43,7 @@ function GoogleSignIn({ clientId, onCredential }) {
 
 export function MemberAuth() {
   const { t } = useI18n();
+  const { settings } = useSite();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '', terms: false, remember: true });
   const [message, setMessage] = useState('');
@@ -94,7 +96,7 @@ export function MemberAuth() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--primary)_18%,transparent),transparent_60%)]" />
       <div className="relative mx-auto max-w-md px-5">
         <div className="text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-white shadow-lg"><Icon name="Users" size={26} /></span>
+          <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-primary text-white shadow-lg">{settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-full w-full object-contain p-1.5" /> : <Icon name="Users" size={26} />}</span>
           <h1 className="mt-4 font-display text-4xl">{mode === 'login' ? t('auth.signInTitle') : mode === 'register' ? t('auth.registerTitle') : t('auth.forgotTitle')}</h1>
           <p className="mt-2 text-sm text-muted">{mode === 'login' ? t('auth.signInHint') : mode === 'register' ? t('auth.registerHint') : t('auth.forgotHint')}</p>
         </div>
@@ -150,6 +152,7 @@ export function MemberPortal() {
 
 function QrCard({ card }) {
   const { t } = useI18n();
+  const { settings } = useSite();
   const [qr, setQr] = useState('');
   useEffect(() => {
     if (!card?.checkInUrl) { setQr(''); return; }
@@ -166,7 +169,7 @@ function QrCard({ card }) {
           <h3 className="mt-1 font-display text-2xl">{card.name}</h3>
           <p className="text-xs text-white/60">{card.membershipNo}</p>
         </div>
-        <Icon name="Cross" size={26} className="text-amber-300" />
+        {settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-10 w-10 rounded-lg bg-white/10 object-contain p-1" /> : <Icon name="Cross" size={26} className="text-amber-300" />}
       </div>
       <div className="mt-5 flex items-center gap-4 rounded-xl bg-white p-3">
         {qr ? <img src={qr} alt={t('member.qrAlt')} className="h-28 w-28" /> : <div className="skeleton h-28 w-28" />}

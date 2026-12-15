@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="1160" viewBox="0 0 880 1160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde8ef"/><stop offset="0.5" stop-color="#f6c9d8"/><stop offset="1" stop-color="#b9d8b0"/></linearGradient>
+    <radialGradient id="bloom" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6d8"/><stop offset="0.5" stop-color="#f7a8c4"/><stop offset="1" stop-color="#f7a8c4" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="880" height="1160" fill="url(#bg)"/>
+  <g opacity="0.5" fill="#ffffff"><ellipse cx="200" cy="180" rx="240" ry="70"/><ellipse cx="700" cy="260" rx="240" ry="70"/></g>
+  <g>
+    <circle cx="180" cy="260" r="120" fill="url(#bloom)"/>
+    <circle cx="650" cy="200" r="150" fill="url(#bloom)"/>
+    <circle cx="750" cy="560" r="110" fill="url(#bloom)"/>
+    <circle cx="130" cy="640" r="140" fill="url(#bloom)"/>
+    <circle cx="420" cy="420" r="95" fill="url(#bloom)"/>
+  </g>
+  <g stroke="#6f9a62" stroke-width="5" opacity="0.55">
+    <path d="M180 360 Q210 700 120 1160" fill="none"/><path d="M650 330 Q600 700 700 1160" fill="none"/><path d="M420 500 Q440 820 380 1160" fill="none"/>
+  </g>
+  <path d="M0 960 Q220 880 440 960 T880 930 V1160 H0Z" fill="#7fae74" opacity="0.55"/>
+  <g fill="#ffffff" opacity="0.65"><circle cx="90" cy="860" r="9"/><circle cx="240" cy="800" r="7"/><circle cx="500" cy="840" r="8"/><circle cx="720" cy="780" r="9"/><circle cx="820" cy="900" r="7"/></g>
+</svg>
