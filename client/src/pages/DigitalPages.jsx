@@ -184,6 +184,12 @@ export function DigitalBible() {
           </div>
         </div>
 
+        <div className="mt-6 flex flex-wrap gap-2">
+          <span className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white"><Icon name="BookOpen" size={14} /> Read Bible</span>
+          <Link to="/#daily-verse" className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--muted)_25%,transparent)] px-4 py-2 text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-primary"><Icon name="Sun" size={14} /> Daily Bible Verse</Link>
+          <Link to="/verse-studio" className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--muted)_25%,transparent)] px-4 py-2 text-xs font-semibold text-muted transition hover:border-primary/40 hover:text-primary"><Icon name="Image" size={14} /> Bible Verse Poster Studio</Link>
+        </div>
+
         {/* Toolbar */}
         <div className="card mt-6 flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">

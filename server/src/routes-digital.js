@@ -35,10 +35,15 @@ export const BUILTIN_BACKGROUNDS = [
 ];
 
 export const POSTER_FORMATS = {
-  portrait: { width: 1080, height: 1350, label: 'Social portrait (4:5)' },
-  square: { width: 1080, height: 1080, label: 'Square (1:1)' },
-  landscape: { width: 1350, height: 1080, label: 'Landscape (5:4)' }
+  portrait: { width: 1080, height: 1350, label: 'Instagram Portrait (4:5)' },
+  square: { width: 1080, height: 1080, label: 'Instagram Square (1:1)' },
+  story: { width: 1080, height: 1920, label: 'Instagram Story (9:16)' },
+  facebook: { width: 1200, height: 630, label: 'Facebook Landscape' },
+  youtube: { width: 1280, height: 720, label: 'YouTube Thumbnail' },
+  landscape: { width: 1350, height: 1080, label: 'Landscape (5:4)' },
+  custom: { width: 1080, height: 1350, label: 'Custom Size' }
 };
+const POSTER_FORMAT_KEYS = Object.keys(POSTER_FORMATS);
 
 const clean = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -198,9 +203,9 @@ export function digitalRoutes(router) {
         ...custom.map((b) => ({ id: String(b._id), _id: b._id, title: b.title, category: b.category, url: b.url, custom: true }))
       ],
       categories: [
-        ['nature', 'Nature'], ['mountains', 'Mountains'], ['sunrise', 'Sunrise & sunset'], ['clouds', 'Clouds & sky'],
-        ['cross', 'Cross & church'], ['bible', 'Open Bible'], ['worship', 'Worship'], ['ocean', 'Ocean'],
-        ['flowers', 'Flowers'], ['gradient', 'Abstract gradients'], ['christmas', 'Christmas'], ['easter', 'Easter']
+        ['nature', 'Nature & Landscapes'], ['mountains', 'Mountains'], ['sunrise', 'Sunrise & Sunset'], ['clouds', 'Sky & Clouds'],
+        ['cross', 'Cross & Worship'], ['bible', 'Open Bible'], ['worship', 'Worship'], ['church', 'Church Interiors'], ['ocean', 'Ocean & Water'],
+        ['flowers', 'Flowers & Gardens'], ['abstract', 'Abstract Backgrounds'], ['gradient', 'Gradients'], ['christmas', 'Christmas'], ['easter', 'Easter']
       ],
       formats: POSTER_FORMATS
     });
@@ -289,9 +294,9 @@ export function digitalRoutes(router) {
 
   router.post('/member/studio/designs', protectMember, asyncHandler(async (req, res) => {
     const name = clean(req.body?.name, 80) || 'My Bible poster';
-    const format = ['portrait', 'square', 'landscape'].includes(req.body?.format) ? req.body.format : 'portrait';
+    const format = POSTER_FORMAT_KEYS.includes(req.body?.format) ? req.body.format : 'portrait';
     const data = req.body?.data && typeof req.body.data === 'object' ? req.body.data : {};
-    if (JSON.stringify(data).length > 250000) return res.status(400).json({ message: 'This design is too large to save.' });
+    if (JSON.stringify(data).length > 500000) return res.status(400).json({ message: 'This design is too large to save.' });
     const count = await BiblePosterDesign.countDocuments({ owner: req.member._id });
     if (count >= 100) return res.status(400).json({ message: 'You can keep up to 100 saved designs. Delete one first.' });
     const doc = await BiblePosterDesign.create({
@@ -305,9 +310,9 @@ export function digitalRoutes(router) {
     const doc = await BiblePosterDesign.findOne({ _id: req.params.id, owner: req.member._id });
     if (!doc) return res.status(404).json({ message: 'Design not found' });
     if (req.body?.name) doc.name = clean(req.body.name, 80);
-    if (['portrait', 'square', 'landscape'].includes(req.body?.format)) doc.format = req.body.format;
+    if (POSTER_FORMAT_KEYS.includes(req.body?.format)) doc.format = req.body.format;
     if (req.body?.data && typeof req.body.data === 'object') {
-      if (JSON.stringify(req.body.data).length > 250000) return res.status(400).json({ message: 'This design is too large to save.' });
+      if (JSON.stringify(req.body.data).length > 500000) return res.status(400).json({ message: 'This design is too large to save.' });
       doc.data = req.body.data;
     }
     if (req.body?.thumbnail !== undefined) doc.thumbnail = clean(req.body.thumbnail, 500000);

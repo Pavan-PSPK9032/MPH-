@@ -68,7 +68,16 @@ const settingsSchema = new Schema({
     default: { type: String, default: 'en' }
   },
   // Admin overrides for interface text: { te: { 'nav.home': '…' }, hi: { … } }
-  translations: { type: Schema.Types.Mixed, default: {} }
+  translations: { type: Schema.Types.Mixed, default: {} },
+  // Bible Verse Poster Studio defaults, shared templates, fonts and featured designs.
+  posterStudio: {
+    type: Schema.Types.Mixed,
+    default: {
+      defaultFormat: 'portrait', defaultBackground: '', defaultOverlay: 42, defaultFontSize: 46,
+      defaultFont: 'auto', logoPosition: 'center', logoVertical: 'top', logoSize: 12,
+      showLogo: true, showChurchName: true, fonts: [], templates: [], featuredDesigns: []
+    }
+  }
 }, { timestamps: true });
 
 export const Settings = models.Settings || model('Settings', settingsSchema);
@@ -639,7 +648,7 @@ const posterBackgroundSchema = new Schema({
   title: { type: String, required: true, maxlength: 80 },
   category: {
     type: String,
-    enum: ['nature', 'mountains', 'sunrise', 'clouds', 'cross', 'bible', 'worship', 'ocean', 'flowers', 'gradient', 'christmas', 'easter'],
+    enum: ['nature', 'mountains', 'sunrise', 'clouds', 'cross', 'bible', 'worship', 'church', 'ocean', 'flowers', 'abstract', 'gradient', 'christmas', 'easter'],
     default: 'nature'
   },
   url: { type: String, required: true },
@@ -655,7 +664,7 @@ export const PosterBackground = models.PosterBackground || model('PosterBackgrou
 const biblePosterDesignSchema = new Schema({
   owner: { type: Schema.Types.ObjectId, ref: 'Member', required: true, index: true },
   name: { type: String, required: true, maxlength: 80 },
-  format: { type: String, enum: ['portrait', 'square', 'landscape'], default: 'portrait' },
+  format: { type: String, enum: ['portrait', 'square', 'story', 'facebook', 'youtube', 'landscape', 'custom'], default: 'portrait' },
   data: { type: Schema.Types.Mixed, default: {} },
   thumbnail: { type: String, default: '' }
 }, { timestamps: true });

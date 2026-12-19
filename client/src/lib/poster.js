@@ -1,9 +1,13 @@
 /** Shared Canvas helpers for the Daily Verse poster and the Bible Verse Studio. */
 
 export const POSTER_FORMATS = {
-  portrait: { width: 1080, height: 1350, label: 'Portrait' },
-  square: { width: 1080, height: 1080, label: 'Square' },
-  landscape: { width: 1350, height: 1080, label: 'Landscape' }
+  portrait: { width: 1080, height: 1350, label: 'Instagram Portrait' },
+  square: { width: 1080, height: 1080, label: 'Instagram Square' },
+  story: { width: 1080, height: 1920, label: 'Instagram Story' },
+  facebook: { width: 1200, height: 630, label: 'Facebook Landscape' },
+  youtube: { width: 1280, height: 720, label: 'YouTube Thumbnail' },
+  landscape: { width: 1350, height: 1080, label: 'Landscape' },
+  custom: { width: 1080, height: 1350, label: 'Custom Size' }
 };
 
 export const FONT_STACK = {
@@ -36,6 +40,7 @@ export async function ensureFonts() {
     if (document.fonts?.load) {
       await Promise.all([
         document.fonts.load('600 48px "Inter"'),
+        document.fonts.load('700 48px "Inter"'),
         document.fonts.load('600 48px "Noto Sans Telugu"'),
         document.fonts.load('600 48px "Noto Sans Devanagari"')
       ]).catch(() => {});
@@ -43,13 +48,16 @@ export async function ensureFonts() {
   } catch { /* continue with available fonts */ }
 }
 
-/** Draw an image over the whole canvas without stretching (object-fit: cover). */
-export function drawCover(ctx, img, w, h) {
+/** Draw an image over the whole canvas without stretching (object-fit: cover). Studio options add zoom and crop offsets. */
+export function drawCover(ctx, img, w, h, options = {}) {
   if (!img) return;
-  const scale = Math.max(w / img.width, h / img.height);
+  const zoom = Math.max(1, Number(options.zoom) || 1);
+  const offsetX = Number(options.offsetX) || 0;
+  const offsetY = Number(options.offsetY) || 0;
+  const scale = Math.max(w / img.width, h / img.height) * zoom;
   const dw = img.width * scale;
   const dh = img.height * scale;
-  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  ctx.drawImage(img, (w - dw) / 2 + offsetX * w, (h - dh) / 2 + offsetY * h, dw, dh);
 }
 
 export function wrapLines(ctx, text, maxWidth) {
@@ -103,23 +111,25 @@ export function drawCross(ctx, cx, cy, size, color = '#f3d27a') {
   ctx.fillRect(cx - len * 0.36, cy - len * 0.16, len * 0.72, arm);
 }
 
-export function drawLogoMark(ctx, logoImg, cx, cy, size) {
+export function drawLogoMark(ctx, logoImg, cx, cy, width, height = width) {
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+  if (ctx.ellipse) ctx.ellipse(cx, cy, width / 2, height / 2, 0, 0, Math.PI * 2);
+  else ctx.arc(cx, cy, Math.min(width, height) / 2, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(8, 12, 24, 0.55)';
   ctx.fill();
-  ctx.lineWidth = Math.max(2, size * 0.025);
+  ctx.lineWidth = Math.max(2, Math.min(width, height) * 0.025);
   ctx.strokeStyle = 'rgba(243, 210, 122, 0.9)';
   ctx.stroke();
   if (logoImg) {
-    const max = size * 0.78;
-    const scale = Math.min(max / logoImg.width, max / logoImg.height);
+    const maxW = width * 0.78;
+    const maxH = height * 0.78;
+    const scale = Math.min(maxW / logoImg.width, maxH / logoImg.height);
     const dw = logoImg.width * scale;
     const dh = logoImg.height * scale;
     ctx.drawImage(logoImg, cx - dw / 2, cy - dh / 2, dw, dh);
   } else {
-    drawCross(ctx, cx, cy, size * 0.52);
+    drawCross(ctx, cx, cy, Math.min(width, height) * 0.52);
   }
   ctx.restore();
 }

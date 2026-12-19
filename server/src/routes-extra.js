@@ -114,7 +114,7 @@ export function extraRoutes(router) {
     // emailSettings, notificationPrefs) are saved as whole objects, because
     // Mongoose exposes them as dot-paths ('seo.metaTitle') that never match a
     // plain JSON body key.
-    const allowed = ['churchName', 'tagline', 'siteTitle', 'description', 'logo', 'favicon', 'heroImage', 'heroVideo', 'introBackground', 'introEnabled', 'introText', 'introSubtext', 'introDuration', 'address', 'phone', 'email', 'mapsUrl', 'serviceTimes', 'seo', 'homepage', 'emailSettings', 'notificationPrefs', 'givingEnabled', 'givingNote', 'givingBankDetails', 'languages', 'translations'];
+    const allowed = ['churchName', 'tagline', 'siteTitle', 'description', 'logo', 'favicon', 'heroImage', 'heroVideo', 'introBackground', 'introEnabled', 'introText', 'introSubtext', 'introDuration', 'address', 'phone', 'email', 'mapsUrl', 'serviceTimes', 'seo', 'homepage', 'emailSettings', 'notificationPrefs', 'givingEnabled', 'givingNote', 'givingBankDetails', 'languages', 'translations', 'posterStudio'];
     const update = {};
     for (const key of allowed) if (req.body[key] !== undefined) update[key] = req.body[key];
     const doc = await Settings.findOneAndUpdate({ key: 'site' }, update, { new: true, upsert: true, runValidators: true });

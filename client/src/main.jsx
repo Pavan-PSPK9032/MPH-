@@ -87,6 +87,7 @@ function App() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/verse-studio" element={<VerseStudioPage />} />
+          <Route path="/bible-verse-poster-studio" element={<VerseStudioPage />} />
           <Route path="/ministries" element={<Ministries />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/donations" element={<Donations />} />

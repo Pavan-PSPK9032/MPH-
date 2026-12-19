@@ -5,9 +5,9 @@ import { api } from '../lib/api';
 import { useToast } from '../store/toast';
 
 const CATEGORY_LABEL = {
-  nature: 'Nature', mountains: 'Mountains', sunrise: 'Sunrise & sunset', clouds: 'Clouds & sky',
-  cross: 'Cross & church', bible: 'Open Bible', worship: 'Worship', ocean: 'Ocean',
-  flowers: 'Flowers', gradient: 'Abstract gradients', christmas: 'Christmas', easter: 'Easter'
+  nature: 'Nature & Landscapes', mountains: 'Mountains', sunrise: 'Sunrise & Sunset', clouds: 'Sky & Clouds',
+  cross: 'Cross & Worship', bible: 'Open Bible', worship: 'Worship', church: 'Church Interiors', ocean: 'Ocean & Water',
+  flowers: 'Flowers & Gardens', abstract: 'Abstract Backgrounds', gradient: 'Gradients', christmas: 'Christmas', easter: 'Easter'
 };
 
 export default function AdminBackgroundsPage() {
