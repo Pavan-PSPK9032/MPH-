@@ -108,7 +108,7 @@ const DEFAULT_HOME_SECTIONS = [
 export default function Home() {
   const { sections, loading } = useSite();
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-canvas"><div className="skeleton h-10 w-64" /></div>;
-  const visible = (sections || []).filter((s) => s?.visible !== false && s?.type !== 'testimonials');
+  const visible = (sections || []).filter((s) => s?.visible !== false);
   const source = visible.length ? visible : DEFAULT_HOME_SECTIONS;
   const hero = source.find((s) => s.type === 'hero') || source[0];
   const rest = source.filter((s) => s !== hero);
@@ -120,3 +120,4 @@ export default function Home() {
     </>
   );
 }
+

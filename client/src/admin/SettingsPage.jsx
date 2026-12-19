@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { ImagePicker } from './FormFields';
@@ -36,7 +36,7 @@ export default function SettingsPage() {
     try {
       await api.put('/admin/settings', settings);
       await reload();
-      push('Settings saved — website updated');
+      push('Settings saved â€” website updated');
     } catch (err) { push(err.message, 'error'); } finally { setSaving(false); }
   };
 
@@ -54,8 +54,12 @@ export default function SettingsPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#151d2e]">
         {tab === 'general' && <div className="grid gap-5 sm:grid-cols-2">{field('Church name', 'churchName')}{field('Tagline', 'tagline')}{field('Website title', 'siteTitle')}{area('Website description', 'description')}</div>}
         {tab === 'branding' && <div className="grid gap-5 sm:grid-cols-2">
-          <div><span className="admin-label">Church logo</span><ImagePicker value={settings.logo} onChange={(v) => set('logo', v)} /></div>
-          <div><span className="admin-label">Favicon</span><ImagePicker value={settings.favicon} onChange={(v) => set('favicon', v)} /></div>
+          <div className="sm:col-span-2 rounded-2xl border border-[color-mix(in_srgb,var(--primary)_18%,transparent)] bg-[color-mix(in_srgb,var(--primary)_5%,transparent)] p-4">
+            <p className="text-sm font-semibold">Official Logo</p>
+            <p className="mt-1 text-xs text-muted">Upload the official Maranatha Prayer House logo here. It will be used across the website header, footer, intro, admin, member portal, and favicon fallback.</p>
+          </div>
+          <div><span className="admin-label">Church logo</span><ImagePicker value={settings.logo} onChange={(v) => set('logo', v)} /><p className="mt-2 text-xs text-muted">Recommended: transparent PNG or SVG.</p></div>
+          <div><span className="admin-label">Favicon / Browser icon</span><ImagePicker value={settings.favicon} onChange={(v) => set('favicon', v)} /><button type="button" onClick={() => set('favicon', settings.logo || '')} className="btn btn-ghost mt-2 !px-3 !py-1.5 text-xs">Use logo as favicon</button></div>
           <div className="sm:col-span-2"><span className="admin-label">Hero background image</span><ImagePicker value={settings.heroImage} onChange={(v) => set('heroImage', v)} /></div>
           <div className="sm:col-span-2"><span className="admin-label">Hero background video (optional)</span><input value={settings.heroVideo || ''} onChange={(e) => set('heroVideo', e.target.value)} className="admin-input" placeholder="https://.../video.mp4" /></div>
         </div>}
@@ -84,3 +88,4 @@ export default function SettingsPage() {
     </form>
   );
 }
+
