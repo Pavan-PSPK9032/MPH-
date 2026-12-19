@@ -5,7 +5,6 @@ import Icon from './Icon';
 import LanguageSwitcher from './LanguageSwitcher';
 import { useSite } from '../context/SiteContext';
 import { useI18n } from '../i18n';
-import { api } from '../lib/api';
 
 const YOUTUBE_URL = 'https://www.youtube.com/@mphsubhashnagar5999';
 
@@ -17,14 +16,13 @@ const NAV = [
   { key: 'nav.services', to: '/services' },
   { key: 'nav.events', to: '/events' },
   { key: 'nav.sermons', to: '/sermons' },
-  { key: 'nav.ministries', to: '/ministries' },
+  { key: 'nav.songbook', to: '/songs' },
   { key: 'nav.gallery', to: '/gallery' },
   { key: 'nav.give', to: '/donations' },
   { key: 'nav.contact', to: '/contact' },
   { key: 'nav.themeStudio', to: '/theme-studio' },
   { key: 'nav.digitalBible', to: '/digital-bible', secondary: true },
   { key: 'nav.verseStudio', to: '/verse-studio', secondary: true },
-  { key: 'nav.songbook', to: '/songs', secondary: true },
   { key: 'nav.videos', to: '/videos', secondary: true },
   { key: 'nav.prayer', to: '/prayer', secondary: true },
   { key: 'nav.bible', to: '/bible', secondary: true },
@@ -37,7 +35,7 @@ const QUICK_LINKS = [
   { key: 'nav.services', to: '/services' },
   { key: 'nav.events', to: '/events' },
   { key: 'nav.sermons', to: '/sermons' },
-  { key: 'nav.ministries', to: '/ministries' }
+  { key: 'footer.songbook', to: '/songs' }
 ];
 
 const RESOURCE_LINKS = [
@@ -68,65 +66,10 @@ function Logo({ footer = false }) {
   );
 }
 
-function SearchOverlay({ open, onClose }) {
-  const { t } = useI18n();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!query.trim()) { setResults([]); return undefined; }
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const [events, sermons, pages] = await Promise.all([
-          api.get(`/public/events?search=${encodeURIComponent(query)}&limit=4`),
-          api.get(`/public/sermons?search=${encodeURIComponent(query)}&limit=4`),
-          api.get(`/public/pages?search=${encodeURIComponent(query)}&limit=4`)
-        ]);
-        setResults([
-          ...events.data.map((d) => ({ label: d.title, meta: t('search.event'), to: `/events/${d.slug}` })),
-          ...sermons.data.map((d) => ({ label: d.title, meta: t('search.sermon'), to: `/sermons/${d.slug}` })),
-          ...pages.data.map((d) => ({ label: d.title, meta: t('search.page'), to: `/pages/${d.slug}` }))
-        ]);
-      } catch { setResults([]); } finally { setLoading(false); }
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [query, t]);
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-[180] bg-slate-950/70 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-          <motion.div className="mx-auto mt-[12vh] w-[min(620px,92vw)] overflow-hidden rounded-2xl bg-surface shadow-2xl" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 border-b border-[color-mix(in_srgb,var(--muted)_15%,transparent)] px-5 py-4">
-              <Icon name="Search" size={20} className="text-primary" />
-              <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search.eventsPlaceholder')} className="w-full bg-transparent text-sm outline-none" />
-              <button onClick={onClose} aria-label={t('common.close')} className="text-muted hover:text-ink"><Icon name="X" size={18} /></button>
-            </div>
-            <div className="max-h-[55vh] overflow-y-auto p-3">
-              {loading && <p className="p-4 text-center text-sm text-muted">{t('common.searching')}</p>}
-              {!loading && query && !results.length && <p className="p-6 text-center text-sm text-muted">{t('common.noResults')}</p>}
-              {!query && <p className="p-6 text-center text-sm text-muted">{t('common.searchHint')}</p>}
-              {results.map((r, i) => (
-                <Link key={i} to={r.to} onClick={onClose} className="flex items-center justify-between gap-3 rounded-xl px-4 py-3 transition hover:bg-[color-mix(in_srgb,var(--primary)_8%,transparent)]">
-                  <span className="text-sm font-medium">{r.label}</span>
-                  <span className="rounded-full bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] px-2.5 py-1 text-[0.65rem] uppercase tracking-wider text-primary">{r.meta}</span>
-                </Link>
-              ))}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
 export default function PublicLayout() {
   const { settings, socialLinks, menuPages, mode, toggleMode } = useSite();
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
@@ -168,7 +111,6 @@ export default function PublicLayout() {
               ))}
             </nav>
             <div className="flex shrink-0 items-center gap-0.5">
-              <button type="button" onClick={() => setSearchOpen(true)} className={iconButton} aria-label={t('nav.search')} title={t('nav.search')}><Icon name="Search" size={19} /></button>
               <LanguageSwitcher />
               <button type="button" onClick={toggleMode} className={iconButton} aria-label={t('nav.theme')} title={t('nav.theme')}><Icon name={mode === 'dark' ? 'Sun' : 'Moon'} size={19} /></button>
               <Link to="/member" className={iconButton} aria-label={t('nav.profile')} title={t('nav.profile')}><Icon name="Users" size={19} /></Link>
@@ -298,7 +240,6 @@ export default function PublicLayout() {
           </div>
         </div>
       </footer>
-      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }
