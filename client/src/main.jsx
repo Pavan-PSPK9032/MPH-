@@ -12,7 +12,8 @@ const publicPage = (name) => lazy(() => import('./pages/PublicPages').then((m) =
 const About = publicPage('About');
 const Events = publicPage('Events');
 const EventDetail = publicPage('EventDetail');
-const Sermons = publicPage('Sermons');
+// Show connected YouTube videos in the Sermons section/page.
+const Sermons = digitalPage('Videos');
 const SermonDetail = publicPage('SermonDetail');
 const Ministries = publicPage('Ministries');
 const Gallery = publicPage('Gallery');
