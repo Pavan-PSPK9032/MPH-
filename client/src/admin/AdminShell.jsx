@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Icon from '../components/Icon';
@@ -85,7 +85,7 @@ export default function AdminShell() {
   const sidebarContent = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-amber-300 to-yellow-600 text-slate-900">{settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={22} />}</div>
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/95 ring-1 ring-black/5">{<img src={settings.logo || '/branding/logo.png'} alt={t('brand.name')} className="h-full w-full object-contain p-1" onError={(e)=>{e.currentTarget.style.display='none'; e.currentTarget.nextElementSibling?.classList.remove('hidden');}} />}<span className="hidden h-full w-full items-center justify-center bg-gradient-to-br from-amber-300 to-yellow-600 text-slate-900"><Icon name="Cross" size={22} /></span></div>
         <div><p className="font-display text-base leading-tight text-white">{t('brand.name')}</p><p className="text-[0.6rem] uppercase tracking-[0.2em] text-amber-300/80">{t('admin.title')}</p></div>
         <button onClick={() => setSidebar(false)} className="ml-auto text-white/50 lg:hidden"><Icon name="X" size={20} /></button>
       </div>
@@ -147,3 +147,4 @@ export default function AdminShell() {
     </div>
   );
 }
+

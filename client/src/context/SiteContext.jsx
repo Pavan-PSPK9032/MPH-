@@ -28,7 +28,7 @@ export function SiteProvider({ children }) {
       // Title, description and hreflang are owned by the language provider,
       // so a language switch never fights with a site reload.
       const icon = document.querySelector('link[rel="icon"]');
-      if (icon && data.settings?.favicon) icon.href = data.settings.favicon;
+      if (icon) icon.href = data.settings?.favicon || '/branding/logo.png';
     } catch (err) {
       setError(err.message);
     } finally {

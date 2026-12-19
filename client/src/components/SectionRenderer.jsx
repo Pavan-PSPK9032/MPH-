@@ -605,12 +605,8 @@ const RENDERERS = {
   contact: ContactSection, pastors: PastorsSection, announcements: AnnouncementsSection,
   cta: CTASection, customText: CustomTextSection, image: ImageSection, video: VideoSection
 };
-// The old homepage "Find Your Place" ministries block is removed from the homepage.
-const HIDDEN_SECTION_TYPES = new Set(['ministries']);
-
 export default function SectionRenderer({ sections }) {
   return <>{sections.map((section) => {
-    if (HIDDEN_SECTION_TYPES.has(section.type)) return null;
     const Component = RENDERERS[section.type] || CustomTextSection;
     return <Component key={section._id || section.key} section={section} />;
   })}</>;

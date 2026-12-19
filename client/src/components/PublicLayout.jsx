@@ -53,10 +53,12 @@ function Logo({ footer = false }) {
   const { settings } = useSite();
   const { t } = useI18n();
   const name = settings.churchName || t('brand.name');
+  const logo = settings.logo || '/branding/logo.png';
   return (
     <Link to="/" className="group flex shrink-0 items-center gap-3" aria-label={name}>
-      <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary to-accent text-white shadow-lg shadow-primary/25">
-        {settings.logo ? <img src={settings.logo} alt={name} className="h-full w-full object-contain p-1" /> : <Icon name="Cross" size={24} className="glow-cross" />}
+      <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/95 shadow-lg shadow-primary/25 ring-1 ring-black/5">
+        <img src={logo} alt={name} className="h-full w-full object-contain p-1" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden'); }} />
+        <span className="hidden h-full w-full items-center justify-center bg-gradient-to-br from-primary to-accent text-white"><Icon name="Cross" size={24} className="glow-cross" /></span>
       </span>
       <span className={`min-w-0 flex-col justify-center leading-tight ${footer ? 'flex' : 'hidden sm:flex'}`}>
         <span className={`whitespace-nowrap font-display font-semibold tracking-wide ${footer ? 'text-lg sm:text-xl' : 'text-[1.02rem] xl:text-[1.1rem]'}`}>{name}</span>

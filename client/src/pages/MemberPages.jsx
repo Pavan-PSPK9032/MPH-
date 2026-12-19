@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import Icon from '../components/Icon';
@@ -96,7 +96,7 @@ export function MemberAuth() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,color-mix(in_srgb,var(--primary)_18%,transparent),transparent_60%)]" />
       <div className="relative mx-auto max-w-md px-5">
         <div className="text-center">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-primary text-white shadow-lg">{settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-full w-full object-contain p-1.5" /> : <Icon name="Users" size={26} />}</span>
+          <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-black/5">{<img src={settings.logo || '/branding/logo.png'} alt={t('brand.name')} className="h-full w-full object-contain p-1.5" onError={(e)=>{e.currentTarget.style.display='none'; e.currentTarget.nextElementSibling?.classList.remove('hidden');}} />}<span className="hidden h-full w-full items-center justify-center bg-primary text-white"><Icon name="Users" size={26} /></span></span>
           <h1 className="mt-4 font-display text-4xl">{mode === 'login' ? t('auth.signInTitle') : mode === 'register' ? t('auth.registerTitle') : t('auth.forgotTitle')}</h1>
           <p className="mt-2 text-sm text-muted">{mode === 'login' ? t('auth.signInHint') : mode === 'register' ? t('auth.registerHint') : t('auth.forgotHint')}</p>
         </div>
@@ -169,7 +169,8 @@ function QrCard({ card }) {
           <h3 className="mt-1 font-display text-2xl">{card.name}</h3>
           <p className="text-xs text-white/60">{card.membershipNo}</p>
         </div>
-        {settings.logo ? <img src={settings.logo} alt={t('brand.name')} className="h-10 w-10 rounded-lg bg-white/10 object-contain p-1" /> : <Icon name="Cross" size={26} className="text-amber-300" />}
+        <img src={settings.logo || '/branding/logo.png'} alt={t('brand.name')} className="h-10 w-10 rounded-lg bg-white/10 object-contain p-1" onError={(e)=>{e.currentTarget.style.display='none'; e.currentTarget.nextElementSibling?.classList.remove('hidden');}} />
+        <span className="hidden"><Icon name="Cross" size={26} className="text-amber-300" /></span>
       </div>
       <div className="mt-5 flex items-center gap-4 rounded-xl bg-white p-3">
         {qr ? <img src={qr} alt={t('member.qrAlt')} className="h-28 w-28" /> : <div className="skeleton h-28 w-28" />}
@@ -310,7 +311,7 @@ export function MemberDashboard() {
           <div>
             <span className="eyebrow">{t('member.portal')}</span>
             <h1 className="mt-2 font-display text-3xl sm:text-4xl">{t('member.welcome', { name: member?.name?.split(' ')[0] || t('member.friend') })}</h1>
-            <p className="mt-1 text-sm text-muted">{member?.membershipNo} · {member?.email}</p>
+            <p className="mt-1 text-sm text-muted">{member?.membershipNo} Â· {member?.email}</p>
           </div>
           <button onClick={signOut} className="btn btn-outline self-start"><Icon name="LogOut" size={16} /> {t('member.signOut')}</button>
         </div>
@@ -341,7 +342,7 @@ export function MemberDashboard() {
                     {data.upcomingEvents.length ? <div className="mt-4 space-y-3">{data.upcomingEvents.slice(0, 4).map((e) => (
                       <div key={e._id} className="flex items-center gap-3 rounded-xl bg-[color-mix(in_srgb,var(--secondary)_45%,transparent)] p-3">
                         <span className="flex h-10 w-10 flex-col items-center justify-center rounded-lg bg-primary/15 text-primary"><span className="text-sm font-bold leading-none">{new Date(e.startDate).getDate()}</span><span className="text-[0.55rem] uppercase">{new Date(e.startDate).toLocaleString('en', { month: 'short' })}</span></span>
-                        <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{e.title}</p><p className="text-[0.68rem] text-muted">{formatTime(e.startDate)} · {e.location || t('brand.name')}</p></div>
+                        <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{e.title}</p><p className="text-[0.68rem] text-muted">{formatTime(e.startDate)} Â· {e.location || t('brand.name')}</p></div>
                         <Link to={`/events/${e.slug}`} className="text-primary"><Icon name="ArrowRight" size={16} /></Link>
                       </div>
                     ))}</div> : <p className="mt-3 text-sm text-muted">{t('member.noUpcoming')}</p>}
@@ -362,7 +363,7 @@ export function MemberDashboard() {
                 <p className="mt-1 text-sm text-muted">{t('member.registrations', { count: registeredCount })}</p>
                 <div className="mt-5 space-y-3">{data.upcomingEvents.length ? data.upcomingEvents.map((e) => (
                   <div key={e._id} className="flex flex-col gap-3 rounded-xl border border-[color-mix(in_srgb,var(--muted)_15%,transparent)] p-4 sm:flex-row sm:items-center">
-                    <div className="min-w-0 flex-1"><p className="font-semibold">{e.title}</p><p className="mt-1 text-xs text-muted">{formatDate(e.startDate)} · {formatTime(e.startDate)} · {e.location || t('brand.name')}</p></div>
+                    <div className="min-w-0 flex-1"><p className="font-semibold">{e.title}</p><p className="mt-1 text-xs text-muted">{formatDate(e.startDate)} Â· {formatTime(e.startDate)} Â· {e.location || t('brand.name')}</p></div>
                     <div className="flex gap-2">
                       <Link to={`/events/${e.slug}`} className="btn btn-ghost !px-3 !py-2 text-xs">{t('common.details')}</Link>
                       {registeredIds.has(e._id)
@@ -384,7 +385,7 @@ export function MemberDashboard() {
             {tab === 'giving' && (
               <div className="card overflow-hidden">
                 <div className="flex items-center justify-between p-6"><div><h2 className="font-display text-xl">{t('member.yourGiving')}</h2><p className="mt-1 text-sm text-muted">{t('member.givingHint')}</p></div><Link to="/donations" className="btn btn-primary !px-4 !py-2 text-xs"><Icon name="Gift" size={15} /> Give</Link></div>
-                {data.donations.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[560px]"><thead><tr><th>{t('member.date')}</th><th>{t('member.amount')}</th><th>{t('member.purpose')}</th><th>{t('member.status')}</th><th>{t('member.receipt')}</th></tr></thead><tbody>{data.donations.map((d) => <tr key={d._id}><td>{formatDate(d.createdAt)}</td><td>{money(d.amount, d.currency)}</td><td>{d.purpose}</td><td className="capitalize">{d.status}</td><td>{d.status === 'verified' ? <button onClick={() => api.download(`/public/donations/${encodeURIComponent(d.reference)}/receipt`, `receipt-${d.reference}.pdf`).catch((err) => push(err.message, 'error'))} className="text-primary hover:underline">Download</button> : '—'}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title={t('member.noGiving')} message={t('member.noGivingHint')} icon="Gift" /></div>}
+                {data.donations.length ? <div className="overflow-x-auto"><table className="admin-table w-full min-w-[560px]"><thead><tr><th>{t('member.date')}</th><th>{t('member.amount')}</th><th>{t('member.purpose')}</th><th>{t('member.status')}</th><th>{t('member.receipt')}</th></tr></thead><tbody>{data.donations.map((d) => <tr key={d._id}><td>{formatDate(d.createdAt)}</td><td>{money(d.amount, d.currency)}</td><td>{d.purpose}</td><td className="capitalize">{d.status}</td><td>{d.status === 'verified' ? <button onClick={() => api.download(`/public/donations/${encodeURIComponent(d.reference)}/receipt`, `receipt-${d.reference}.pdf`).catch((err) => push(err.message, 'error'))} className="text-primary hover:underline">Download</button> : 'â€”'}</td></tr>)}</tbody></table></div> : <div className="p-6"><EmptyState title={t('member.noGiving')} message={t('member.noGivingHint')} icon="Gift" /></div>}
               </div>
             )}
 
@@ -398,7 +399,7 @@ export function MemberDashboard() {
                 </form>
                 <div className="card p-6">
                   <h2 className="font-display text-xl">{t('member.yourRequests')}</h2>
-                  {prayers.length ? <div className="mt-4 space-y-3">{prayers.map((p) => <div key={p._id} className="rounded-xl bg-[color-mix(in_srgb,var(--secondary)_40%,transparent)] p-4"><p className="text-sm">{p.request}</p><p className="mt-2 text-xs text-muted">{formatDate(p.createdAt)} · {p.status} · {p.isPrivate ? t('member.private') : t('member.shared')}</p></div>)}</div> : <p className="mt-3 text-sm text-muted">{t('member.noRequests')}</p>}
+                  {prayers.length ? <div className="mt-4 space-y-3">{prayers.map((p) => <div key={p._id} className="rounded-xl bg-[color-mix(in_srgb,var(--secondary)_40%,transparent)] p-4"><p className="text-sm">{p.request}</p><p className="mt-2 text-xs text-muted">{formatDate(p.createdAt)} Â· {p.status} Â· {p.isPrivate ? t('member.private') : t('member.shared')}</p></div>)}</div> : <p className="mt-3 text-sm text-muted">{t('member.noRequests')}</p>}
                 </div>
               </div>
             )}
@@ -546,7 +547,7 @@ export function CheckIn() {
     <section className="section"><div className="mx-auto max-w-md px-5">
       <form onSubmit={submit} className="card space-y-4 p-7">
         <h1 className="font-display text-2xl">Record attendance</h1>
-        <p className="text-xs text-muted">Member card token: <span className="font-mono">{qrToken.slice(0, 12)}…</span></p>
+        <p className="text-xs text-muted">Member card token: <span className="font-mono">{qrToken.slice(0, 12)}â€¦</span></p>
         {state.done ? (
           <div className={`rounded-xl p-4 text-sm ${state.error ? 'bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-100' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200'}`}>{state.message}</div>
         ) : (
@@ -566,3 +567,5 @@ export function CheckIn() {
     </div></section>
   );
 }
+
+
