@@ -19,9 +19,15 @@ export const useAuth = create(persist((set, get) => ({
       return false;
     }
   },
-  logout: () => {
+  logout: async () => {
+    // Ask the server to revoke every issued staff token, then clear locally.
+    try { if (get().token) await api.post('/auth/logout', {}); } catch { /* already signed out */ }
     setToken(null);
     set({ token: null, user: null });
+  },
+  clearLocal: () => {
+    setToken(null);
+    set({ token: null, user: null, loading: false });
   },
   refreshUser: async () => {
     if (!get().token) return;

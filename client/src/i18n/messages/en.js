@@ -213,6 +213,9 @@ export default {
   'auth.resetHint': 'Your new password must be at least 8 characters.',
   'auth.updatePassword': 'Update password',
   'auth.memberPortal': 'Member Portal',
+  'auth.welcomeMessage': 'Welcome to Maranatha Prayer House. Sign in to enter the website.',
+  'auth.newHere': 'New here?',
+  'auth.passwordRule': 'Use at least 10 characters, with uppercase, lowercase and a number.',
 
   'member.portal': 'Member Portal',
   'member.welcome': 'Welcome, {name}',

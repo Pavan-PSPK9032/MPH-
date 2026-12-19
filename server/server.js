@@ -7,7 +7,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { connectDB, closeDB, isDbConnected, dbStatus } from './src/db.js';
-import { asyncHandler, errorHandler, assertAuthConfig } from './src/middleware.js';
+import { asyncHandler, errorHandler, assertAuthConfig, siteSession, protect, role } from './src/middleware.js';
+import { provisionSuperAdmin } from './src/provision.js';
 import { Event, Page, Sermon } from './src/models/index.js';
 import { adminCrud, publicCrud } from './src/crud.js';
 import { authRoutes } from './src/routes-auth.js';
@@ -175,6 +176,12 @@ app.use('/api', (req, res, next) => {
 });
 
 const api = express.Router();
+// Mandatory website authentication: every API route not listed as public
+// (login, registration, password recovery, health, site branding) needs a
+// valid member or staff session.
+app.use('/api', siteSession);
+// Every admin endpoint requires an authenticated admin or superadmin session.
+api.use('/admin', protect, role('admin'));
 authRoutes(api);
 extraRoutes(api);
 adminExtraRoutes(api);
@@ -245,6 +252,7 @@ async function connectWithRetry() {
     try {
       await connectDB();
       console.log('[api] database ready');
+      try { await provisionSuperAdmin(); } catch (err) { console.error('[admin] provisioning failed:', err.message); }
       await applyBranding();
       startIntegrationJobs();
       return;

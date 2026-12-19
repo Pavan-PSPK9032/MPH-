@@ -27,8 +27,12 @@ export default function AdminAuth() {
     try {
       if (mode === 'login') {
         const ok = await login(form.email, form.password);
-        if (ok) { push('Welcome back!'); navigate('/admin'); }
-        else setMessage(useAuth.getState().error);
+        const role = useAuth.getState().user?.role;
+        if (ok && ['superadmin', 'admin'].includes(role)) { push('Welcome back!'); navigate('/admin'); }
+        else {
+          if (ok) await useAuth.getState().logout();
+          setMessage(ok ? 'This account is not authorised for the admin portal.' : useAuth.getState().error);
+        }
       } else if (mode === 'forgot') {
         const res = await api.post('/auth/forgot', { email: form.email });
         setMessage(res.devToken ? `Reset token (dev): ${res.devToken}` : res.message);
@@ -66,7 +70,7 @@ export default function AdminAuth() {
           <p className="mt-3 text-sm text-white/50">{mode === 'login' ? t('auth.adminHint') : mode === 'forgot' ? t('auth.forgotHint') : t('auth.resetHint')}</p>
 
           <form onSubmit={submit} className="mt-8 space-y-5">
-            {mode !== 'reset' && <label className="block"><span className="mb-2 block text-xs font-medium text-white/70">{t('auth.email')}</span><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white placeholder:text-white/30" placeholder="admin@church.org" /></label>}
+            {mode !== 'reset' && <label className="block"><span className="mb-2 block text-xs font-medium text-white/70">{t('auth.email')}</span><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white placeholder:text-white/30" placeholder="admin@mph.com" /></label>}
             {mode === 'login' && <label className="block"><span className="mb-2 block text-xs font-medium text-white/70">{t('auth.password')}</span><input required type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white placeholder:text-white/30" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" /></label>}
             {mode === 'reset' && <><label className="block"><span className="mb-2 block text-xs font-medium text-white/70">{t('auth.resetToken')}</span><input required value={form.token} onChange={(e) => setForm({ ...form, token: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white" /></label><label className="block"><span className="mb-2 block text-xs font-medium text-white/70">{t('member.newPassword')}</span><input required minLength={8} type="password" value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} className="admin-input !border-white/15 !bg-white/5 !text-white" /></label></>}
             {message && <div className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{message}</div>}

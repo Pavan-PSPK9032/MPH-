@@ -94,7 +94,7 @@ export default function AdminShell() {
           <div key={group.label}>
             <p className="mb-2 px-3 text-[0.6rem] font-bold uppercase tracking-[0.2em] text-white/30">{group.label}</p>
             <div className="space-y-0.5">
-              {group.items.filter((item) => !item.adminOnly || user?.role === 'admin').map((item) => (
+              {group.items.filter((item) => !item.adminOnly || user?.role === 'superadmin').map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setSidebar(false)}
                   className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.83rem] font-medium transition ${isActive ? 'bg-amber-400/15 text-amber-200' : 'text-white/60 hover:bg-white/5 hover:text-white'}`}>
                   <Icon name={item.icon} size={17} /> {item.label.includes('.') ? t(item.label) : item.label}

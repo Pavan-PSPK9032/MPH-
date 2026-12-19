@@ -7,6 +7,10 @@ import {
 } from './models/index.js';
 import { protectMember, createMemberSession, asyncHandler, jwtSecret } from './middleware.js';
 import { notify } from './utils.js';
+import {
+  audit, loginKey, loginLockSeconds, normaliseEmail, passwordError,
+  recordLoginAttempt, strongPassword, validEmail
+} from './security.js';
 
 const DUMMY_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.7Q0jVNyM0Wl5Gf8V7v0G7lQZ2b4lY9a';
 
@@ -58,19 +62,22 @@ export function memberRoutes(router) {
   /* ---------------------------- Registration --------------------------- */
   router.post('/member/register', asyncHandler(async (req, res) => {
     const { name, email, password } = req.body || {};
-    if (!name || !email || !password) return res.status(400).json({ message: 'Name, email and password are required' });
-    if (String(password).length < 8) return res.status(400).json({ message: 'Password must be at least 8 characters' });
-    const existing = await Member.findOne({ email: String(email).toLowerCase().trim() });
+    if (!name || !validEmail(email) || !password) return res.status(400).json({ message: 'A valid name, email and password are required' });
+    if (!strongPassword(password)) return res.status(400).json({ message: passwordError });
+    const normalisedEmail = normaliseEmail(email);
+    const existing = await Member.findOne({ email: normalisedEmail });
     if (existing) return res.status(409).json({ message: 'An account with that email already exists. Please sign in.' });
 
     const member = await Member.create({
       ...memberPayload(req.body),
-      email: String(email).toLowerCase().trim(),
+      email: normalisedEmail,
       password: await bcrypt.hash(String(password), 12),
       membershipNo: await nextMembershipNo(),
-      qrToken: crypto.randomBytes(24).toString('hex')
+      qrToken: crypto.randomBytes(24).toString('hex'),
+      ...(req.body.termsAccepted === true ? { termsAcceptedAt: new Date() } : {})
     });
     await notify('member', 'New member registered', `${member.name} (${member.email})`, '/admin/members');
+    await audit(req, 'member.registered', { resource: 'members' });
     res.status(201).json({ token: await createMemberSession(member, req), member: safeMember(member) });
   }));
 
@@ -78,13 +85,25 @@ export function memberRoutes(router) {
   router.post('/member/login', asyncHandler(async (req, res) => {
     const { email, password } = req.body || {};
     if (!email || !password) return res.status(400).json({ message: 'Email and password are required' });
-    const member = await Member.findOne({ email: String(email).toLowerCase().trim() }).select('+password +qrToken');
+
+    const key = loginKey(email, req);
+    const lockedFor = await loginLockSeconds(key);
+    if (lockedFor) {
+      res.setHeader('Retry-After', String(lockedFor));
+      return res.status(429).json({ message: `Too many failed sign-in attempts. Try again in ${lockedFor} seconds.` });
+    }
+
+    const member = await Member.findOne({ email: normaliseEmail(email) }).select('+password +qrToken');
     const valid = await bcrypt.compare(String(password), member?.password || DUMMY_HASH);
     if (!member || member.status !== 'active' || !valid) {
+      await recordLoginAttempt(key, false, req);
+      await audit(req, 'member.login_failed', { resource: 'members', detail: 'Failed member sign-in' });
       return res.status(401).json({ message: 'Invalid email or password' });
     }
+    await recordLoginAttempt(key, true, req);
     member.lastLogin = new Date();
     await member.save({ validateBeforeSave: false });
+    await audit(req, 'member.login', { resource: 'members' });
     res.json({ token: await createMemberSession(member, req), member: safeMember(member) });
   }));
 
@@ -97,6 +116,7 @@ export function memberRoutes(router) {
         if (decoded?.jti) await AuthSession.updateOne({ jti: decoded.jti }, { $set: { revokedAt: new Date() } });
       } catch { /* an invalid token is already signed out */ }
     }
+    await audit(req, 'member.logout', { resource: 'members' });
     res.json({ message: 'Signed out' });
   }));
 
@@ -153,6 +173,7 @@ export function memberRoutes(router) {
       member.lastLogin = new Date();
       await member.save({ validateBeforeSave: false });
     }
+    await audit(req, 'member.google_login', { resource: 'members' });
     res.json({ token: await createMemberSession(member, req, 'google'), member: safeMember(member) });
   }));
 
@@ -196,7 +217,7 @@ export function memberRoutes(router) {
 
   router.post('/member/reset', asyncHandler(async (req, res) => {
     const { token, password } = req.body || {};
-    if (!password || String(password).length < 8) return res.status(400).json({ message: 'Password must be at least 8 characters' });
+    if (!strongPassword(password)) return res.status(400).json({ message: passwordError });
     const hash = crypto.createHash('sha256').update(String(token || '')).digest('hex');
     const member = await Member.findOne({ resetToken: hash, resetExpires: { $gt: new Date() } }).select('+resetToken +resetExpires');
     if (!member) return res.status(400).json({ message: 'Reset link is invalid or expired' });
@@ -220,7 +241,7 @@ export function memberRoutes(router) {
 
   router.post('/member/change-password', protectMember, asyncHandler(async (req, res) => {
     const { currentPassword, newPassword } = req.body || {};
-    if (!newPassword || String(newPassword).length < 8) return res.status(400).json({ message: 'New password must be at least 8 characters' });
+    if (!strongPassword(newPassword)) return res.status(400).json({ message: passwordError });
     const member = await Member.findById(req.member._id).select('+password');
     if (!member.password) {
       return res.status(400).json({ message: 'This account uses Google sign-in and has no password to change.' });

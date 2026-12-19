@@ -281,7 +281,7 @@ export function MemberDashboard() {
     } catch (err) { push(err.message, 'error'); }
   };
 
-  const signOut = async () => { await logout(); push('Signed out'); navigate('/'); };
+  const signOut = async () => { await logout(); push('Signed out'); navigate('/login', { replace: true }); };
 
   const toggleIntro = async (value) => {
     setIntroEnabled(value);

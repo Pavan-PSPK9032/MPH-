@@ -32,8 +32,14 @@ export const setMemberToken = (token, remember = true) => {
   }
 };
 
-// Member routes use the member token, staff routes use the admin token.
-const tokenFor = (path) => (/^\/member\//.test(path) ? getMemberToken() : getToken());
+// Member routes use the member token. Admin, upload and staff auth routes use
+// the staff token. Protected website content accepts the member session first
+// and falls back to the staff session.
+const tokenFor = (path) => {
+  if (/^\/member\//.test(path)) return getMemberToken();
+  if (/^\/admin\//.test(path) || /^\/upload/.test(path) || /^\/auth\/(?:me|change-password|logout)$/.test(path)) return getToken();
+  return getMemberToken() || getToken();
+};
 
 async function request(path, options = {}) {
   const { body, headers = {}, method = 'GET', ...rest } = options;
@@ -52,8 +58,9 @@ async function request(path, options = {}) {
   let data;
   try { data = await res.json(); } catch { data = { message: 'Unable to reach the server' }; }
   if (!res.ok) {
-    if (res.status === 401 && !path.startsWith('/auth')) {
+    if (res.status === 401 && !path.startsWith('/auth/') && !/\/member\/(?:login|register|google|forgot|reset)$/.test(path)) {
       if (/^\/member\//.test(path)) setMemberToken(null); else setToken(null);
+      try { window.dispatchEvent(new Event('mph:session-expired')); } catch { /* non-browser */ }
     }
     const error = new Error(data.message || `Request failed (${res.status})`);
     error.status = res.status;

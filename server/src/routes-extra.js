@@ -123,31 +123,46 @@ export function extraRoutes(router) {
   }));
 
   /* ------------------------------- Users ------------------------------ */
-  router.get('/admin/users', protect, role('admin'), asyncHandler(async (req, res) => {
+  // User and role management belongs to the Super Admin only.
+  router.get('/admin/users', protect, role('superadmin'), asyncHandler(async (req, res) => {
     const users = await User.find().sort('-createdAt').lean();
     res.json({ data: users.map(({ password, ...u }) => u), total: users.length, page: 1, pages: 1 });
   }));
-  router.post('/admin/users', protect, role('admin'), asyncHandler(async (req, res) => {
+  router.post('/admin/users', protect, role('superadmin'), asyncHandler(async (req, res) => {
     const { name, email, password, role: userRole } = req.body || {};
     if (!name || !email || !password) return res.status(400).json({ message: 'Name, email and password are required' });
     if (String(password).length < 8) return res.status(400).json({ message: 'Password must be at least 8 characters' });
-    const doc = await User.create({ name, email, password: await bcrypt.hash(String(password), 12), role: userRole || 'editor' });
+    // The Super Admin role is never assignable through the API.
+    const safeRole = ['admin', 'editor', 'viewer'].includes(userRole) ? userRole : 'editor';
+    const doc = await User.create({ name, email, password: await bcrypt.hash(String(password), 12), role: safeRole });
     const safe = doc.toObject(); delete safe.password;
     res.status(201).json(safe);
   }));
-  router.patch('/admin/users/:id', protect, role('admin'), asyncHandler(async (req, res) => {
+  router.patch('/admin/users/:id', protect, role('superadmin'), asyncHandler(async (req, res) => {
     const data = { ...req.body };
     delete data.password;
-    if (data.role && !['admin', 'editor', 'viewer'].includes(data.role)) return res.status(400).json({ message: 'Invalid role' });
+    delete data.role;
+    const target = await User.findById(req.params.id).lean();
+    if (!target) return res.status(404).json({ message: 'User not found' });
+    // Never demote the provisioned Super Admin and never grant that role here.
+    if (target.role === 'superadmin' && req.body?.role && req.body.role !== 'superadmin') {
+      return res.status(400).json({ message: 'The Super Admin role is managed by secure backend provisioning.' });
+    }
+    if (req.body?.role !== undefined) {
+      if (!['admin', 'editor', 'viewer'].includes(req.body.role)) return res.status(400).json({ message: 'Invalid role' });
+      data.role = req.body.role;
+    }
     const doc = await User.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true }).lean();
     if (!doc) return res.status(404).json({ message: 'User not found' });
     const { password, ...safe } = doc;
     res.json(safe);
   }));
-  router.delete('/admin/users/:id', protect, role('admin'), asyncHandler(async (req, res) => {
+  router.delete('/admin/users/:id', protect, role('superadmin'), asyncHandler(async (req, res) => {
     if (String(req.params.id) === String(req.user._id)) return res.status(400).json({ message: 'You cannot delete your own account' });
-    const deleted = await User.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ message: 'User not found' });
+    const target = await User.findById(req.params.id).lean();
+    if (!target) return res.status(404).json({ message: 'User not found' });
+    if (target.role === 'superadmin') return res.status(400).json({ message: 'The Super Admin account cannot be deleted.' });
+    await User.findByIdAndDelete(req.params.id);
     res.json({ success: true });
   }));
 

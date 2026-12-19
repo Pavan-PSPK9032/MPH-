@@ -31,7 +31,7 @@ async function main() {
   try {
     const existing = await User.findOne({ email }).select('+password');
     if (existing) {
-      existing.role = 'admin';
+      existing.role = 'superadmin';
       existing.active = true;
       if (resetPassword || !existing.password) {
         existing.password = await bcrypt.hash(password, 12);
@@ -39,7 +39,7 @@ async function main() {
       await existing.save();
       console.log(`[admin] ${resetPassword ? 'password reset for' : 'updated'} existing admin ${email}`);
     } else {
-      await User.create({ name, email, password: await bcrypt.hash(password, 12), role: 'admin', active: true });
+      await User.create({ name, email, password: await bcrypt.hash(password, 12), role: 'superadmin', active: true });
       console.log(`[admin] created admin ${email}`);
     }
   } finally {

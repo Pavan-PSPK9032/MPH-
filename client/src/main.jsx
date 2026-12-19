@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
 import { I18nProvider } from './i18n';
 import PublicLayout from './components/PublicLayout';
@@ -8,6 +8,9 @@ import Intro from './components/Intro';
 import { Toasts } from './components/ui';
 import Home from './pages/Home';
 import { bootstrapTheme } from './store/theme';
+import { useMember } from './store/member';
+import { useAuth } from './store/auth';
+import { getMemberToken, getToken } from './lib/api';
 const publicPage = (name) => lazy(() => import('./pages/PublicPages').then((m) => ({ default: m[name] })));
 const About = publicPage('About');
 const Events = publicPage('Events');
@@ -41,6 +44,11 @@ const memberPage = (name) => lazy(() => import('./pages/MemberPages').then((m) =
 const MemberPortal = memberPage('MemberPortal');
 const MemberReset = memberPage('MemberReset');
 const CheckIn = memberPage('CheckIn');
+const authPage = (name) => lazy(() => import('./pages/AuthPages').then((m) => ({ default: m[name] })));
+const LoginPage = authPage('LoginPage');
+const RegisterPage = authPage('RegisterPage');
+const ForgotPasswordPage = authPage('ForgotPasswordPage');
+const ResetPasswordPage = authPage('ResetPasswordPage');
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 import './index.css';
 
@@ -60,9 +68,33 @@ function OpeningExperience() {
     return () => window.removeEventListener('gcc:replay-intro', replay);
   }, []);
 
-  // The intro belongs to the public website, never to the admin portal.
-  if (!active || location.pathname.startsWith('/admin')) return null;
+  // The intro belongs to the signed-in website, never to the admin or auth pages.
+  const authPath = ['/admin', '/login', '/register', '/forgot-password', '/reset-password', '/member/reset']
+    .some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`));
+  if (!active || authPath) return null;
   return <Intro force={force} onFinish={() => { setActive(false); setForce(false); }} />;
+}
+
+/** Mandatory website authentication gate. */
+function RequireAuth({ children }) {
+  const memberToken = useMember((s) => s.token);
+  const staffToken = useAuth((s) => s.token);
+  const location = useLocation();
+
+  useEffect(() => {
+    const onExpired = () => {
+      if (!getMemberToken()) useMember.getState().clearLocal();
+      if (!getToken()) useAuth.getState().clearLocal();
+    };
+    window.addEventListener('mph:session-expired', onExpired);
+    return () => window.removeEventListener('mph:session-expired', onExpired);
+  }, []);
+
+  if (!memberToken && !staffToken) {
+    const next = encodeURIComponent(`${location.pathname}${location.search || ''}`);
+    return <Navigate to={`/login?next=${next}`} replace state={{ from: location }} />;
+  }
+  return children;
 }
 
 function App() {
@@ -72,7 +104,12 @@ function App() {
       <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-canvas"><div className="skeleton h-12 w-56" /></div>}>
       <Routes>
         <Route path="/admin/*" element={<AdminApp />} />
-        <Route element={<PublicLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/member/reset" element={<ResetPasswordPage />} />
+        <Route element={<RequireAuth><PublicLayout /></RequireAuth>}>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
@@ -98,7 +135,6 @@ function App() {
           <Route path="/prayer" element={<Prayer />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/member" element={<MemberPortal />} />
-          <Route path="/member/reset" element={<MemberReset />} />
           <Route path="/check-in/:token" element={<CheckIn />} />
           <Route path="/pages/:slug" element={<DynamicPage />} />
           <Route path="*" element={<NotFound />} />

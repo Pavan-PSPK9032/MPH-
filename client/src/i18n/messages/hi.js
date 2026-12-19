@@ -207,6 +207,9 @@ export default {
   'auth.resetHint': 'आपका नया पासवर्ड कम से कम 8 अक्षर का होना चाहिए।',
   'auth.updatePassword': 'पासवर्ड अपडेट करें',
   'auth.memberPortal': 'सदस्य पोर्टल',
+  'auth.welcomeMessage': 'मरानाथा प्रेयर हाउस में आपका स्वागत है। वेबसाइट में प्रवेश करने के लिए साइन इन करें।',
+  'auth.newHere': 'नए हैं?',
+  'auth.passwordRule': 'कम से कम 10 अक्षर, एक बड़ा अक्षर, एक छोटा अक्षर और एक संख्या का उपयोग करें।',
 
   'member.portal': 'सदस्य पोर्टल',
   'member.welcome': 'स्वागत है, {name}',

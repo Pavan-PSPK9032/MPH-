@@ -24,9 +24,13 @@ const userSchema = new Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true, validate: validator.isEmail },
   password: { type: String, required: true, select: false },
-  role: { type: String, enum: ['admin', 'editor', 'viewer'], default: 'editor' },
+  // superadmin is provisioned only by secure backend provisioning; it is never
+  // assignable through public registration or Google sign-in.
+  role: { type: String, enum: ['superadmin', 'admin', 'editor', 'viewer'], default: 'viewer' },
   avatar: { type: String, default: '' },
   active: { type: Boolean, default: true },
+  // Incrementing this revokes every previously issued staff token.
+  tokenVersion: { type: Number, default: 0 },
   lastLogin: Date,
   resetToken: { type: String, select: false },
   resetExpires: { type: Date, select: false }
@@ -173,6 +177,29 @@ const sessionSchema = new Schema({
 }, { timestamps: true });
 sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 export const AuthSession = models.AuthSession || model('AuthSession', sessionSchema);
+
+/* ------------------- Security audit / login monitoring ------------- */
+const auditLogSchema = new Schema({
+  actorType: { type: String, enum: ['staff', 'member', 'system'], default: 'system' },
+  actorId: { type: Schema.Types.ObjectId, default: null },
+  action: { type: String, required: true, maxlength: 120 },
+  resource: { type: String, default: '', maxlength: 80 },
+  detail: { type: String, default: '', maxlength: 300 },
+  ip: { type: String, default: '', maxlength: 60 },
+  userAgent: { type: String, default: '', maxlength: 250 }
+}, { timestamps: true });
+auditLogSchema.index({ createdAt: -1 });
+auditLogSchema.index({ action: 1, createdAt: -1 });
+export const AuditLog = models.AuditLog || model('AuditLog', auditLogSchema);
+
+// Only hashed identifiers are stored here, never the submitted password.
+const loginAttemptSchema = new Schema({
+  key: { type: String, required: true, index: true },
+  success: { type: Boolean, default: false },
+  ip: { type: String, default: '', maxlength: 60 }
+}, { timestamps: true });
+loginAttemptSchema.index({ key: 1, createdAt: -1 });
+export const LoginAttempt = models.LoginAttempt || model('LoginAttempt', loginAttemptSchema);
 
 /* ------------------------------ Events ----------------------------- */
 const eventSchema = new Schema({

@@ -60,6 +60,13 @@ export const useMember = create(persist((set, get) => ({
 
   setMember: (member) => set({ member }),
 
+  /** Clear a session that the server has already rejected. */
+  clearLocal: () => {
+    setMemberToken(null);
+    set({ token: null, member: null, loading: false });
+    useTheme.getState().clear();
+  },
+
   refresh: async () => {
     if (!get().token) return;
     try { set({ member: await api.get('/member/me') }); }

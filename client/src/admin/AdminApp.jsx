@@ -35,9 +35,16 @@ export default function AdminApp() {
     if (token && !user) refreshUser();
   }, [token, user, refreshUser]);
 
+  const staffAdmin = ['superadmin', 'admin'].includes(user?.role);
+  useEffect(() => {
+    // A staff account without admin rights must not stay in the admin portal.
+    if (token && user && !staffAdmin) useAuth.getState().logout();
+  }, [token, user, staffAdmin]);
+
   if (!token) return <AdminAuth />;
   // A stale persisted token is cleared by refreshUser, which re-renders the login form.
   if (token && !user) return <div className="flex min-h-screen items-center justify-center bg-[#0a0e1a] text-white"><Spinner size={30} /></div>;
+  if (!staffAdmin) return <AdminAuth />;
 
   return (
     <Routes>
