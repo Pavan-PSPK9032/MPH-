@@ -11,9 +11,9 @@ export default function Home() {
   // The old "Find Your Place" (ministries) homepage block is intentionally removed from the
   // homepage only; the /ministries page and admin section record are unchanged.
   const visible = sections.filter((s) => s.type !== 'ministries');
-  const hero = visible.find((s) => s.type === 'hero');
+  if (!visible.length) return <div className="mx-auto max-w-3xl px-5 py-32"><EmptyState title={t('home.readyTitle')} message={t('home.readyMessage')} icon="Layers" /></div>;
+  const hero = visible.find((s) => s.type === 'hero') || visible[0];
   const rest = visible.filter((s) => s !== hero);
-  if (!hero) return <div className="mx-auto max-w-3xl px-5 py-32"><EmptyState title={t('home.readyTitle')} message={t('home.readyMessage')} icon="Layers" /></div>;
   return (
     <>
       <SectionRenderer sections={[hero]} />

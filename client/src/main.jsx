@@ -12,8 +12,6 @@ const publicPage = (name) => lazy(() => import('./pages/PublicPages').then((m) =
 const About = publicPage('About');
 const Events = publicPage('Events');
 const EventDetail = publicPage('EventDetail');
-// Show connected YouTube videos in the Sermons section/page.
-const Sermons = digitalPage('Videos');
 const SermonDetail = publicPage('SermonDetail');
 const Ministries = publicPage('Ministries');
 const Gallery = publicPage('Gallery');
@@ -31,6 +29,8 @@ const ThemeStudioPage = lazy(() => import('./pages/ThemeStudioPage'));
 const digitalPage = (name) => lazy(() => import('./pages/DigitalPages').then((m) => ({ default: m[name] })));
 const DigitalBible = digitalPage('DigitalBible');
 const Videos = digitalPage('Videos');
+// Show connected YouTube videos in the Sermons section/page.
+const Sermons = Videos;
 const Songbook = digitalPage('Songbook');
 const VerseStudioPage = lazy(() => import('./pages/VerseStudioPage'));
 const SongsPage = lazy(() => import('./pages/SongsPage'));
