@@ -78,7 +78,8 @@ html[data-theme="dark"] body { background-attachment: scroll; }
 .site-footer { background: var(--footer-bg); color: var(--footer-text); }
 .site-footer h3, .site-footer .font-display { color: var(--footer-text); }
 .site-footer p, .site-footer li, .site-footer a, .site-footer span { color: color-mix(in srgb, var(--footer-text) 76%, transparent); }
-.site-footer a:hover { color: var(--footer-text); }
+.site-footer a:hover, .site-footer button:hover { color: var(--footer-text); }
+.site-footer button { color: color-mix(in srgb, var(--footer-text) 76%, transparent); }
 .site-footer .ornament { opacity: .22; }
 .site-footer .border-white\/10 { border-color: color-mix(in srgb, var(--footer-text) 18%, transparent); }
 .site-footer .bg-white\/5 { background: color-mix(in srgb, var(--footer-text) 8%, transparent); }

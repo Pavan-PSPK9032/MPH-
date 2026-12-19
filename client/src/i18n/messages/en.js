@@ -759,5 +759,44 @@ export default {
   'studio.remove': 'Delete',
   'studio.reset': 'Reset editor',
   'studio.noText': 'Enter or load a Bible verse first.',
-  'studio.loadSaved': 'Saved designs'
+  'studio.loadSaved': 'Saved designs',
+
+  'brand.tagline': 'A PLACE TO BELONG, BELIEVE AND BECOME',
+
+  'latest.eyebrow': 'From Our YouTube Channel',
+  'latest.title': 'Latest Messages',
+  'latest.subtitle': 'Watch the latest messages, sermons and worship sessions from Maranatha Prayer House.',
+  'latest.viewAll': 'View All Videos',
+  'latest.loading': 'Loading latest messages…',
+  'latest.empty': 'No videos are available yet. New uploads will appear here automatically.',
+  'latest.error': 'The latest videos could not be loaded right now. Please try again later or open our YouTube channel.',
+
+  'footer.quickLinks': 'Quick Links',
+  'footer.resources': 'Resources',
+  'footer.contact': 'Contact',
+  'footer.aboutUs': 'About Us',
+  'footer.description': 'A place to belong, believe and become. Worship with us, grow in God’s Word and serve our community together.',
+  'footer.dailyVerse': 'Daily Bible Verse',
+  'footer.songbook': 'MPH Digital Songbook',
+  'footer.maps': 'View on Google Maps',
+  'footer.privacy': 'Privacy Policy',
+  'footer.terms': 'Terms and Conditions',
+
+  'songsPage.title': 'MPH Digital Songbook',
+  'songsPage.openNewTab': 'Open MPH Songs in a new tab',
+  'songsPage.fallback': 'If the songbook does not show here, open the complete MPH Songs website in a new tab.',
+
+  'legal.intro': 'Please read this page for Maranatha Prayer House.',
+  'legal.privacy.title': 'Privacy Policy',
+  'legal.privacy.p1': 'Information we collect: When you create a member account or send a form, we store the details you give us, such as your name, email address, phone number and prayer request or message. When you use the Digital Bible or Songbook, your language, theme and reading preferences are saved so the website works for you.',
+  'legal.privacy.p2': 'How we use it: We use your details to manage your account, keep your saved verses and songs, reply to your requests and share church updates. We do not sell your personal data.',
+  'legal.privacy.p3': 'Storage in your browser: The website uses local storage for your language, theme, Bible font size and reading mode. You can clear these settings in your browser at any time.',
+  'legal.privacy.p4': 'Third-party services: Videos load from YouTube, maps load from Google Maps, and the Digital Songbook loads from the MPH Songs website. These services may set their own cookies or process data under their own privacy policies.',
+  'legal.privacy.p5': 'Your choices: You can ask for a copy or correction of your account details, or ask us to delete your account, by using our contact page.',
+  'legal.terms.title': 'Terms and Conditions',
+  'legal.terms.p1': 'Using this website: You may read the Bible translations, watch videos, view the songbook and create verse posters for personal and church use. You must not misuse the website, try to access accounts that are not yours or disrupt the service.',
+  'legal.terms.p2': 'Member accounts: Keep your password safe and give true details. You are responsible for the activity in your account. Church staff may remove accounts that break these terms.',
+  'legal.terms.p3': 'Content and Bible text: Bible translations belong to their listed owners and are used under their licences (for example the Public Domain and Creative Commons licences shown on the Digital Bible page). Song lyrics, videos, logos and photos belong to Maranatha Prayer House or their respective owners.',
+  'legal.terms.p4': 'External links: The website links to YouTube, MPH Songs and Google Maps. We are not responsible for the content or privacy practices of those websites.',
+  'legal.terms.p5': 'Changes and contact: We may update these terms or the website when needed. For any question about these terms, please use our contact page.'
 };

@@ -328,7 +328,7 @@ export async function getDailyVerse({ language = 'en', date = new Date() } = {})
     const built = await buildTranslationsFor({ book: ref[0], chapter: ref[1], verse: ref[2] }, timezone);
     if (Object.keys(built.translations).length) {
       row = await DailyVerseSchedule.findOneAndUpdate(
-        { dateKey },
+        { dateKey, published: true },
         { $setOnInsert: { ...built, dateKey, published: true, auto: true, featured: false } },
         { new: true, upsert: true }
       ).lean();
@@ -449,10 +449,11 @@ export async function startBibleImport({ scope = 'new', createdBy } = {}) {
       }).catch(() => {});
       await SyncLog.create({ integration: 'bible', action: 'import', status: job.failed === job.total ? 'error' : 'success', message: job.message, counts: { done: job.done - job.failed, failed: job.failed }, finishedAt: job.finishedAt });
     } catch (err) {
-      importRunning = false;
       await IntegrationSetting.updateOne({ key: 'bible' }, {
         $set: { status: 'error', lastError: err.message, 'details.importJob': { ...job, running: false, finishedAt: new Date(), message: err.message } }
       }).catch(() => {});
+    } finally {
+      importRunning = false;
     }
   };
   run();

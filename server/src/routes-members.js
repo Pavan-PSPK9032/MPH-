@@ -2,11 +2,10 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-const jwtDecode = (token) => jwt.decode(token);
 import {
   Member, Attendance, Registration, Donation, Event, Sermon, PrayerRequest, ReadingPlan, AuthSession
 } from './models/index.js';
-import { protectMember, createMemberSession, asyncHandler } from './middleware.js';
+import { protectMember, createMemberSession, asyncHandler, jwtSecret } from './middleware.js';
 import { notify } from './utils.js';
 
 const DUMMY_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.7Q0jVNyM0Wl5Gf8V7v0G7lQZ2b4lY9a';
@@ -89,12 +88,12 @@ export function memberRoutes(router) {
     res.json({ token: await createMemberSession(member, req), member: safeMember(member) });
   }));
 
-  router.post('/member/logout', asyncHandler(async (req, res) => {
+  router.post('/member/logout', protectMember, asyncHandler(async (req, res) => {
     const header = req.headers.authorization || '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    const token = header.startsWith('Bearer ') ? header.slice(7) : req.headers.cookie?.split(';').map((c) => c.trim()).find((c) => c.startsWith('token='))?.slice(6);
     if (token) {
       try {
-        const decoded = jwtDecode(token);
+        const decoded = jwt.verify(decodeURIComponent(token), jwtSecret());
         if (decoded?.jti) await AuthSession.updateOne({ jti: decoded.jti }, { $set: { revokedAt: new Date() } });
       } catch { /* an invalid token is already signed out */ }
     }
@@ -223,6 +222,9 @@ export function memberRoutes(router) {
     const { currentPassword, newPassword } = req.body || {};
     if (!newPassword || String(newPassword).length < 8) return res.status(400).json({ message: 'New password must be at least 8 characters' });
     const member = await Member.findById(req.member._id).select('+password');
+    if (!member.password) {
+      return res.status(400).json({ message: 'This account uses Google sign-in and has no password to change.' });
+    }
     if (!(await bcrypt.compare(String(currentPassword || ''), member.password))) {
       return res.status(400).json({ message: 'Current password is incorrect' });
     }

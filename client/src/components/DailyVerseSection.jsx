@@ -76,7 +76,7 @@ export default function DailyVerseSection() {
   };
 
   return (
-    <section className="relative overflow-hidden" aria-labelledby="daily-verse-title">
+    <section id="daily-verse" className="relative scroll-mt-24 overflow-hidden" aria-labelledby="daily-verse-title">
       <img src={background} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/45 to-slate-950/85" />
       <div className="relative mx-auto max-w-5xl px-5 py-16 text-center text-white sm:px-8 sm:py-20">

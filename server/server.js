@@ -29,10 +29,11 @@ app.disable('x-powered-by');
 /* ------------------------------- CORS ------------------------------- */
 const normaliseOrigin = (value) => value.trim().replace(/\/+$/, '');
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const configuredOrigins = (process.env.CORS_ORIGIN || '')
-  .split(',')
-  .map(normaliseOrigin)
-  .filter(Boolean);
+const configuredOrigins = Array.from(new Set([
+  ...(process.env.CORS_ORIGIN || '').split(','),
+  ...(process.env.CLIENT_URL || '').split(','),
+  ...(process.env.PUBLIC_SITE_URL || '').split(',')
+].map(normaliseOrigin).filter(Boolean)));
 const devOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
@@ -202,7 +203,7 @@ app.get('/sitemap.xml', asyncHandler(async (req, res) => {
     Page.find({ published: true }).select('slug').limit(1000).lean()
   ]);
   const paths = [
-    '/', '/about', '/services', '/events', '/sermons', '/videos', '/digital-bible', '/verse-studio', '/songbook', '/ministries', '/gallery', '/prayer', '/donations', '/contact', '/bible', '/member', '/theme-studio',
+    '/', '/about', '/services', '/events', '/sermons', '/videos', '/digital-bible', '/verse-studio', '/songbook', '/songs', '/ministries', '/gallery', '/prayer', '/donations', '/contact', '/bible', '/member', '/theme-studio', '/privacy', '/terms',
     ...events.filter((d) => d.slug).map((d) => `/events/${d.slug}`),
     ...sermons.filter((d) => d.slug).map((d) => `/sermons/${d.slug}`),
     ...pages.filter((d) => d.slug).map((d) => `/pages/${d.slug}`)

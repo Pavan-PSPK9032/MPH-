@@ -4,7 +4,7 @@ import { User, Member, AuthSession } from './models/index.js';
 
 const DEV_SECRET = 'dev-only-secret-change-me-before-deployment';
 
-function jwtSecret() {
+export function jwtSecret() {
   const secret = (process.env.JWT_SECRET || '').trim();
   if (secret && secret.length >= 16) return secret;
   if (process.env.NODE_ENV === 'production') {

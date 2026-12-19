@@ -8,12 +8,17 @@ export default function Home() {
   const { sections, loading } = useSite();
   const { t } = useI18n();
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-canvas"><div className="skeleton h-10 w-64" /></div>;
-  if (!sections.length) return <div className="mx-auto max-w-3xl px-5 py-32"><EmptyState title={t('home.readyTitle')} message={t('home.readyMessage')} icon="Layers" /></div>;
+  // The old "Find Your Place" (ministries) homepage block is intentionally removed from the
+  // homepage only; the /ministries page and admin section record are unchanged.
+  const visible = sections.filter((s) => s.type !== 'ministries');
+  const hero = visible.find((s) => s.type === 'hero');
+  const rest = visible.filter((s) => s !== hero);
+  if (!hero) return <div className="mx-auto max-w-3xl px-5 py-32"><EmptyState title={t('home.readyTitle')} message={t('home.readyMessage')} icon="Layers" /></div>;
   return (
     <>
-      <SectionRenderer sections={sections.slice(0, 1)} />
+      <SectionRenderer sections={[hero]} />
       <DailyVerseSection />
-      <SectionRenderer sections={sections.slice(1)} />
+      <SectionRenderer sections={rest} />
     </>
   );
 }

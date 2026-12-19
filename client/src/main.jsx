@@ -32,6 +32,10 @@ const DigitalBible = digitalPage('DigitalBible');
 const Videos = digitalPage('Videos');
 const Songbook = digitalPage('Songbook');
 const VerseStudioPage = lazy(() => import('./pages/VerseStudioPage'));
+const SongsPage = lazy(() => import('./pages/SongsPage'));
+const legalPage = (name) => lazy(() => import('./pages/LegalPages').then((m) => ({ default: m[name] })));
+const Privacy = legalPage('Privacy');
+const Terms = legalPage('Terms');
 const memberPage = (name) => lazy(() => import('./pages/MemberPages').then((m) => ({ default: m[name] })));
 const MemberPortal = memberPage('MemberPortal');
 const MemberReset = memberPage('MemberReset');
@@ -78,6 +82,9 @@ function App() {
           <Route path="/videos" element={<Videos />} />
           <Route path="/digital-bible" element={<DigitalBible />} />
           <Route path="/songbook" element={<Songbook />} />
+          <Route path="/songs" element={<SongsPage />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/verse-studio" element={<VerseStudioPage />} />
           <Route path="/ministries" element={<Ministries />} />
           <Route path="/gallery" element={<Gallery />} />

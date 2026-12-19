@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Icon from './Icon';
-import { Reveal, EmptyState, Spinner } from './ui';
+import { Reveal, EmptyState, Spinner, Modal } from './ui';
 import { useSite } from '../context/SiteContext';
 import { useI18n, localeFor } from '../i18n';
 import { api } from '../lib/api';
@@ -255,47 +255,110 @@ export function SermonCard({ sermon, index = 0 }) {
   );
 }
 
-function SermonsSection({ section }) {
-  const { t } = useI18n();
-  const { data, loading } = usePublicList('sermons', 'limit=3&sort=-date');
-  return (
-    <section className="section">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHead eyebrow={t('common.fromWord')} title={section.title || t('common.latestMessages')} description={section.description} />
-          <Link to="/sermons" className="btn btn-outline mb-12">{t('common.allSermons')} <Icon name="ArrowRight" size={15} /></Link>
-        </div>
-        {loading ? <SkeletonGrid count={3} /> : data.length ? <div className="grid gap-6 md:grid-cols-3">{data.map((s, i) => <SermonCard key={s._id} sermon={s} index={i} />)}</div> : <EmptyState title={t('sermons.none')} message={t('sermons.hint')} icon="BookOpen" />}
-      </div>
-    </section>
-  );
+/* -------------------------- Latest Messages -------------------------- */
+const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@mphsubhashnagar5999';
+const LATEST_CACHE_KEY = 'mph_latest_videos';
+
+function readCachedVideos() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(LATEST_CACHE_KEY) || '[]');
+    return Array.isArray(cached) ? cached.filter((v) => v && v.videoId) : [];
+  } catch { return []; }
 }
 
-/* ----------------------------- Ministries ---------------------------- */
-function MinistriesSection({ section }) {
+/** Homepage "Latest Messages" block. Videos come from the synced YouTube library on the API. */
+function LatestMessagesSection() {
   const { t } = useI18n();
-  const { data, loading } = usePublicList('ministries', 'limit=12&sort=order');
+  const [state, setState] = useState(() => ({ data: readCachedVideos(), loading: true, error: false }));
+  const [active, setActive] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    api.get('/public/videos?limit=6')
+      .then((res) => {
+        if (!alive) return;
+        const videos = (res.data || []).slice(0, 6);
+        try {
+          if (videos.length) localStorage.setItem(LATEST_CACHE_KEY, JSON.stringify(videos));
+          else localStorage.removeItem(LATEST_CACHE_KEY);
+        } catch { /* ignore */ }
+        setState({ data: videos, loading: false, error: false });
+      })
+      .catch(() => { if (alive) setState((prev) => ({ ...prev, loading: false, error: true })); });
+    return () => { alive = false; };
+  }, []);
+
+  const videos = state.data;
+  const categoryLabel = (key) => {
+    if (!key) return '';
+    const label = t(`videos.cat.${key}`);
+    return label === `videos.cat.${key}` ? key : label;
+  };
+  const showSkeleton = state.loading && !videos.length;
+
   return (
-    <section className="section bg-[color-mix(in_srgb,var(--secondary)_35%,transparent)]">
+    <section id="latest-messages" className="section scroll-mt-20">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHead eyebrow={t('common.getInvolved')} title={section.title || t('common.findYourPlace')} description={section.description} center />
-        {loading ? <SkeletonGrid count={4} /> : data.length ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {data.map((m, i) => (
-              <Reveal key={m._id} delay={i * 0.05}>
-                <Link to={`/ministries#${m.slug}`} className="card group block h-full p-6">
-                  <div className="mb-4 h-32 overflow-hidden rounded-xl">
-                    {m.image ? <img src={m.image} alt={m.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" /> : <div className="flex h-full items-center justify-center bg-primary/10 text-primary"><Icon name={m.icon || 'Heart'} size={34} /></div>}
-                  </div>
-                  <h3 className="font-display text-xl">{m.name}</h3>
-                  <p className="mt-2 line-clamp-3 text-sm text-muted">{m.description}</p>
-                  {m.meetingTime && <p className="mt-4 flex items-center gap-1.5 text-xs text-primary"><Icon name="Clock" size={13} /> {m.meetingTime}</p>}
-                </Link>
-              </Reveal>
-            ))}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <SectionHead eyebrow={t('latest.eyebrow')} title={t('latest.title')} description={t('latest.subtitle')} />
+          <Link to="/videos" className="btn btn-outline mb-12 whitespace-nowrap">{t('latest.viewAll')} <Icon name="ArrowRight" size={15} /></Link>
+        </div>
+        {showSkeleton ? <SkeletonGrid count={6} /> : !videos.length ? (
+          <div>
+            <EmptyState title={t('videos.empty')} message={state.error ? t('latest.error') : t('latest.empty')} icon="Video" />
+            <div className="mt-5 text-center">
+              <a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noreferrer" className="btn btn-outline !px-5 !py-2.5 text-sm"><Icon name="Youtube" size={15} /> {t('videos.channel')}</a>
+            </div>
           </div>
-        ) : <EmptyState title={t('ministries.none')} message={t('ministries.noneHint')} />}
+        ) : (
+          <>
+            {state.error && <p className="mb-6 rounded-xl bg-primary/5 px-4 py-3 text-sm text-muted">{t('latest.error')}</p>}
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {videos.map((v, i) => (
+                <Reveal key={v._id || v.videoId} delay={i * 0.06}>
+                  <article className="card group flex h-full flex-col overflow-hidden">
+                    <button type="button" onClick={() => setActive(v)} className="relative block aspect-video w-full overflow-hidden bg-slate-900 text-left" aria-label={`${t('videos.play')}: ${v.title}`}>
+                      {v.thumbnail && <img src={v.thumbnail} alt={v.title} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition group-hover:bg-black/10">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-primary shadow-lg"><Icon name="Play" size={22} fill="currentColor" /></span>
+                      </span>
+                      {v.duration && <span className="absolute bottom-2 right-2 rounded bg-black/75 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">{v.duration}</span>}
+                    </button>
+                    <div className="flex flex-1 flex-col p-5">
+                      <h3 className="line-clamp-2 font-display text-xl leading-snug">{v.title}</h3>
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.68rem] text-muted">
+                        {v.category && <span className="rounded-full bg-primary/10 px-2 py-0.5 font-semibold text-primary">{categoryLabel(v.category)}</span>}
+                        {v.publishedAt && <span>{formatDate(v.publishedAt)}</span>}
+                      </div>
+                      <a href={v.url || `https://www.youtube.com/watch?v=${v.videoId}`} target="_blank" rel="noreferrer" className="mt-auto inline-flex items-center gap-1.5 pt-4 text-xs font-semibold text-primary hover:underline"><Icon name="ExternalLink" size={14} /> {t('videos.watch')}</a>
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </>
+        )}
       </div>
+
+      <Modal open={Boolean(active)} onClose={() => setActive(null)} title={active?.title || t('videos.play')} size="lg">
+        {active && (
+          <div className="space-y-4">
+            <div className="aspect-video overflow-hidden rounded-xl bg-black">
+              <iframe
+                className="h-full w-full"
+                src={`https://www.youtube.com/embed/${active.videoId}?autoplay=1&rel=0`}
+                title={active.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted">{formatDate(active.publishedAt)}</p>
+              <a href={active.url || `https://www.youtube.com/watch?v=${active.videoId}`} target="_blank" rel="noreferrer" className="btn btn-outline !px-4 !py-2 text-xs"><Icon name="ExternalLink" size={14} /> {t('videos.watch')}</a>
+            </div>
+          </div>
+        )}
+      </Modal>
     </section>
   );
 }
@@ -537,14 +600,17 @@ function SkeletonGrid({ count }) {
 
 const RENDERERS = {
   hero: HeroSection, services: ServicesSection, about: AboutSection, bibleVerse: BibleVerseSection,
-  events: EventsSection, sermons: SermonsSection, ministries: MinistriesSection,
+  events: EventsSection, sermons: LatestMessagesSection,
   testimonials: TestimonialsSection, gallery: GallerySection, prayer: PrayerSection,
   contact: ContactSection, pastors: PastorsSection, announcements: AnnouncementsSection,
   cta: CTASection, customText: CustomTextSection, image: ImageSection, video: VideoSection
 };
+// The old homepage "Find Your Place" ministries block is removed from the homepage.
+const HIDDEN_SECTION_TYPES = new Set(['ministries']);
 
 export default function SectionRenderer({ sections }) {
   return <>{sections.map((section) => {
+    if (HIDDEN_SECTION_TYPES.has(section.type)) return null;
     const Component = RENDERERS[section.type] || CustomTextSection;
     return <Component key={section._id || section.key} section={section} />;
   })}</>;

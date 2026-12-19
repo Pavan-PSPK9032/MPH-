@@ -17,7 +17,7 @@ const icons = {
   Music, Palette, Phone, Play, Plus, Search, Send, Settings, Share2, Shuffle, Smile,
   Sparkles, Star, Trash2, Upload, Users, Video, Volume2, X, Youtube, Sun, Moon, Bell,
   GripVertical, Filter, ExternalLink, RotateCcw, Lock, User, BarChart3, Layers, Quote, Globe,
-  CalendarDays, Bookmark, Printer, Save, Move, AlignLeft, AlignCenter, AlignRight, Plug
+  Bookmark, Printer, Save, Move, AlignLeft, AlignCenter, AlignRight, Plug
 };
 
 export default function Icon({ name, size = 20, className = '', strokeWidth = 1.8, ...rest }) {

@@ -146,7 +146,8 @@ export function extraRoutes(router) {
   }));
   router.delete('/admin/users/:id', protect, role('admin'), asyncHandler(async (req, res) => {
     if (String(req.params.id) === String(req.user._id)) return res.status(400).json({ message: 'You cannot delete your own account' });
-    await User.findByIdAndDelete(req.params.id);
+    const deleted = await User.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: 'User not found' });
     res.json({ success: true });
   }));
 
