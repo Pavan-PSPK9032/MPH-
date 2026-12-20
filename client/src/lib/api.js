@@ -59,7 +59,8 @@ async function request(path, options = {}) {
   try { data = await res.json(); } catch { data = { message: 'Unable to reach the server' }; }
   if (!res.ok) {
     if (res.status === 401 && !path.startsWith('/auth/') && !/\/member\/(?:login|register|google|forgot|reset)$/.test(path)) {
-      if (/^\/member\//.test(path)) setMemberToken(null); else setToken(null);
+      const usedMember = /^\/member\//.test(path) || (!/^\/admin\//.test(path) && !/^\/upload/.test(path) && !/^\/auth\//.test(path));
+      if (usedMember) setMemberToken(null); else setToken(null);
       try { window.dispatchEvent(new Event('mph:session-expired')); } catch { /* non-browser */ }
     }
     const error = new Error(data.message || `Request failed (${res.status})`);

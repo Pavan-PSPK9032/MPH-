@@ -35,11 +35,11 @@ export default function AdminApp() {
     if (token && !user) refreshUser();
   }, [token, user, refreshUser]);
 
-  const staffAdmin = ['superadmin', 'admin'].includes(user?.role);
+    const superAdmin = user?.role === 'superadmin';
   useEffect(() => {
-    // A staff account without admin rights must not stay in the admin portal.
-    if (token && user && !staffAdmin) useAuth.getState().logout();
-  }, [token, user, staffAdmin]);
+    // The Super Admin dashboard is restricted to the provisioned Super Admin.
+    if (token && user && !superAdmin) useAuth.getState().logout();
+  }, [token, user, superAdmin]);
 
   if (!token) return <AdminAuth />;
   // A stale persisted token is cleared by refreshUser, which re-renders the login form.

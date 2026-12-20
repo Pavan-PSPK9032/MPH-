@@ -463,6 +463,7 @@ export function Videos() {
             <span className="eyebrow">YouTube</span>
             <h1 className="mt-2 font-display text-4xl sm:text-5xl">{t('videos.title')}</h1>
             <p className="mt-2 max-w-2xl text-sm text-muted">{t('videos.subtitle')}</p>
+          {total > 0 && <p className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"><Icon name="Youtube" size={14} /> {total} videos</p>}
           </div>
           <a href="https://www.youtube.com/@mphsubhashnagar5999" target="_blank" rel="noreferrer" className="btn btn-outline self-start !px-4 !py-2.5 text-sm"><Icon name="ExternalLink" size={15} /> {t('videos.channel')}</a>
         </div>
@@ -507,12 +508,12 @@ export function Videos() {
                 </button>
               ))}
             </div>
-            {page < pages && (
-              <div className="mt-10 flex justify-center">
-                <button disabled={loading} onClick={() => setPage((p) => p + 1)} className="btn btn-outline !px-6 !py-2.5 text-sm">{loading ? <Spinner size={15} /> : t('videos.loadMore')}</button>
-              </div>
-            )}
-            <p className="mt-6 text-center text-xs text-muted">{total} · {t('videos.title')}</p>
+                        <div className="mt-10 flex flex-col items-center gap-3">
+              <p className="text-sm text-muted">Showing <span className="font-semibold text-ink">{videos.length}</span> of <span className="font-semibold text-ink">{total}</span> videos</p>
+              {page < pages && (
+                <button disabled={loading} onClick={() => setPage((p) => p + 1)} className="btn btn-outline !px-6 !py-2.5 text-sm">{loading ? <Spinner size={15} /> : <>{t('videos.loadMore')} <Icon name="ChevronDown" size={15} /></>}</button>
+              )}
+            </div>
           </>
         )}
       </div>

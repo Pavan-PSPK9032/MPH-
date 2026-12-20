@@ -179,14 +179,16 @@ export function memberRoutes(router) {
 
   /* --------------------------- Password reset -------------------------- */
   router.post('/member/forgot', asyncHandler(async (req, res) => {
-    const email = String(req.body?.email || '').toLowerCase().trim();
+    const email = normaliseEmail(req.body?.email);
     const generic = { message: 'If that account exists, a reset link has been prepared.' };
+    if (!validEmail(email)) return res.json(generic);
     const member = await Member.findOne({ email });
     if (!member) return res.json(generic);
     const token = crypto.randomBytes(32).toString('hex');
     member.resetToken = crypto.createHash('sha256').update(token).digest('hex');
     member.resetExpires = new Date(Date.now() + 30 * 60 * 1000);
     await member.save({ validateBeforeSave: false });
+    await audit(req, 'member.password_reset_requested', { resource: 'members' });
 
     const base = siteUrl();
     if (process.env.SMTP_HOST && process.env.SMTP_USER && base) {

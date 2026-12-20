@@ -114,7 +114,7 @@ export default function PublicLayout() {
             </nav>
             <div className="flex shrink-0 items-center gap-0.5">
               <LanguageSwitcher />
-              <button type="button" onClick={toggleMode} className={iconButton} aria-label={t('nav.theme')} title={t('nav.theme')}><Icon name={mode === 'dark' ? 'Sun' : 'Moon'} size={19} /></button>
+              {location.pathname !== '/' && <button type="button" onClick={toggleMode} className={iconButton} aria-label={t('nav.theme')} title={t('nav.theme')}><Icon name={mode === 'dark' ? 'Sun' : 'Moon'} size={19} /></button>}
               <Link to="/member" className={iconButton} aria-label={t('nav.profile')} title={t('nav.profile')}><Icon name="Users" size={19} /></Link>
               <div className="ml-1 hidden lg:block">
                 <Link to="/prayer" className="btn btn-primary whitespace-nowrap !px-3.5 !py-2 text-xs"><Icon name="Heart" size={14} /> {t('footer.prayerRequest')}</Link>

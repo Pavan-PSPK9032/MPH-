@@ -175,6 +175,10 @@ app.use('/api', (req, res, next) => {
   });
 });
 
+// Mandatory website authentication: every non-public API route requires a
+// verified member or staff session. The allowlist is defined in middleware.
+app.use('/api', asyncHandler(siteSession));
+
 const api = express.Router();
 // Mandatory website authentication: every API route not listed as public
 // (login, registration, password recovery, health, site branding) needs a

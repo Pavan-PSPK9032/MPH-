@@ -126,7 +126,6 @@ export function role(...allowed) {
 const PUBLIC_API_PATHS = [
   /^\/health(?:\/live)?$/,
   /^\/auth\/(?:login|setup|forgot|reset|logout)$/,
-  // Needed to render the public login and registration page only.
   /^\/public\/auth-config$/,
   /^\/public\/health$/,
   /^\/public\/site$/,

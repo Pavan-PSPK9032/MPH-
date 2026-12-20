@@ -184,6 +184,8 @@ export default {
   'auth.registerTitle': 'Join the family',
   'auth.forgotTitle': 'Reset your password',
   'auth.signInHint': 'Access your membership card, events, giving and your own themes.',
+  'auth.welcomeMessage': 'Welcome. Please sign in to continue to Maranatha Prayer House.',
+  'auth.newHere': 'New here?',
   'auth.registerHint': 'Create your member account in a minute.',
   'auth.forgotHint': 'We will send a reset link to your email.',
   'auth.fullName': 'Full name',
