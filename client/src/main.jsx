@@ -83,12 +83,18 @@ function RequireAuth({ children }) {
 
   useEffect(() => {
     const onExpired = () => {
-      if (!getMemberToken()) useMember.getState().clearLocal();
-      if (!getToken()) useAuth.getState().clearLocal();
+      useMember.getState().clearLocal();
+      useAuth.getState().clearLocal();
     };
     window.addEventListener('mph:session-expired', onExpired);
     return () => window.removeEventListener('mph:session-expired', onExpired);
   }, []);
+
+  // Validate any stored session against the backend; invalid tokens are cleared.
+  useEffect(() => {
+    if (memberToken) useMember.getState().refresh().catch(() => {});
+    if (staffToken) useAuth.getState().refreshUser().catch(() => {});
+  }, []); // once on mount
 
   if (!memberToken && !staffToken) {
     const next = encodeURIComponent(`${location.pathname}${location.search || ''}`);
